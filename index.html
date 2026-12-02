@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数学統計ツール Ver.2.1</title>
+<title>数学統計ツール Ver.2.2</title>
 
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -69,13 +69,11 @@ th{background:#eef2f7}
 <body>
 <div class="container">
 
-<!-- 認証確認中 -->
 <section id="loadingScreen" class="panel loading-screen">
 <h2>数学統計ツール</h2>
 <p>ログイン状態を確認しています...</p>
 </section>
 
-<!-- ログイン画面 -->
 <section id="loginScreen" class="panel auth-panel hidden">
 <div class="auth-title">
 <h1>数学統計ツール</h1>
@@ -107,22 +105,19 @@ th{background:#eef2f7}
 </div>
 </section>
 
-<!-- ログイン後のアプリ -->
 <div id="appScreen" class="hidden">
 
 <header>
-<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.1</span></h1>
+<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.2</span></h1>
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
 </header>
 
-<!-- アカウント -->
 <section class="panel">
 <h2>アカウント</h2>
 <div id="userStatus" class="auth-status"></div>
 <button class="secondary" onclick="signOut()">ログアウト</button>
 </section>
 
-<!-- 保存・管理 -->
 <section class="panel">
 <h2>① 自分のデータを保存・管理</h2>
 <p class="small">作成したデータやグラフの設定を保存できます。</p>
@@ -142,10 +137,9 @@ th{background:#eef2f7}
 <div id="savedList"><p class="small">保存データはありません。</p></div>
 </section>
 
-<!-- 共有 -->
 <section class="panel">
 <h2>② 5文字コードでデータを共有</h2>
-<p>保存したデータを5文字の英数字コードで共有できます。</p>
+<p>作成したデータを5文字の英数字コードで共有できます。</p>
 
 <button class="green" onclick="publishCurrent()">現在のデータを保存して共有する</button>
 <div id="shareResult"></div>
@@ -169,7 +163,6 @@ th{background:#eef2f7}
 <div id="shareLoadMessage" class="message"></div>
 </section>
 
-<!-- 授業用データ -->
 <section class="panel">
 <h2>③ 授業用データコードで読み込む</h2>
 <p>先生から伝えられた5桁の数字を入力してください。</p>
@@ -183,7 +176,6 @@ th{background:#eef2f7}
 <div id="codeMessage" class="message"></div>
 </section>
 
-<!-- グラフ設定 -->
 <section class="panel">
 <h2>④ グラフの設定</h2>
 <div class="row">
@@ -217,7 +209,6 @@ th{background:#eef2f7}
 </div>
 </section>
 
-<!-- データ入力 -->
 <section class="panel">
 <h2>⑤ データの入力・編集</h2>
 <p class="small">数値を入力してください。改行・カンマ・空白・タブで区切れます。</p>
@@ -226,14 +217,12 @@ th{background:#eef2f7}
 <button onclick="draw()">グラフを更新</button>
 </section>
 
-<!-- グラフ -->
 <section class="panel">
 <h2>⑥ グラフ</h2>
 <div id="chart" class="chart-area"></div>
 <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
 </section>
 
-<!-- 統計量 -->
 <section class="panel">
 <h2>⑦ 基本統計量</h2>
 <div class="table-wrap">
@@ -266,7 +255,13 @@ th{background:#eef2f7}
 const SUPABASE_URL = "https://jvbuiyjafdhtiunfwxdg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OPhwjAbWBs9EWVoktA4cEw_Af1t9UPx";
 
-const supabase = window.supabase.createClient(
+/*
+  重要：
+  Supabaseのライブラリが使用する「supabase」という名前と
+  衝突しないよう、接続変数は「sbClient」に統一する。
+*/
+
+const sbClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
@@ -280,6 +275,7 @@ let currentUser = null;
 let currentSavedId = null;
 let authReady = false;
 let authBusy = false;
+let authInitialized = false;
 
 const lineStyles = [
     "solid","dash","dot","dashdot","longdash","longdashdot"
@@ -344,7 +340,7 @@ async function initializeAuth(){
     showLoading();
 
     try{
-        const {data,error} = await supabase.auth.getSession();
+        const {data,error} = await sbClient.auth.getSession();
 
         if(error) throw error;
 
@@ -357,15 +353,23 @@ async function initializeAuth(){
             showLogin();
         }
     }catch(error){
-        console.error(error);
+        console.error("認証状態の確認エラー:",error);
+
         authReady = true;
         currentUser = null;
         showLogin();
-        showMessage("authMessage","認証状態を確認できませんでした。再度ログインしてください。","error");
+
+        showMessage(
+            "authMessage",
+            "認証状態を確認できませんでした。通信環境を確認して再度お試しください。",
+            "error"
+        );
     }
 }
 
-supabase.auth.onAuthStateChange((event,session)=>{
+/* 認証状態の変化を監視 */
+
+sbClient.auth.onAuthStateChange((event,session)=>{
     currentUser = session?.user || null;
 
     if(!authReady) return;
@@ -415,7 +419,7 @@ async function signUp(){
     try{
         const redirectURL = window.location.origin + window.location.pathname;
 
-        const {data,error} = await supabase.auth.signUp({
+        const {data,error} = await sbClient.auth.signUp({
             email,
             password,
             options:{
@@ -463,7 +467,7 @@ async function signIn(){
     showMessage("authMessage","ログインしています...");
 
     try{
-        const {data,error} = await supabase.auth.signInWithPassword({
+        const {data,error} = await sbClient.auth.signInWithPassword({
             email,
             password
         });
@@ -472,6 +476,7 @@ async function signIn(){
 
         currentUser = data.user;
         showApp();
+
         showMessage("authMessage","ログインしました。","success");
     }catch(error){
         console.error(error);
@@ -490,7 +495,7 @@ async function signOut(){
 
     if(!confirm("ログアウトしますか？")) return;
 
-    const {error} = await supabase.auth.signOut();
+    const {error} = await sbClient.auth.signOut();
 
     if(error){
         alert("ログアウトできませんでした："+error.message);
@@ -737,7 +742,7 @@ async function saveCurrent(){
 
     try{
         if(currentSavedId){
-            const {data,error} = await supabase
+            const {data,error} = await sbClient
                 .from("stat_datasets")
                 .update(payload)
                 .eq("id",currentSavedId)
@@ -749,7 +754,7 @@ async function saveCurrent(){
 
             showMessage("saveMessage","データを更新しました。","success");
         }else{
-            const {data,error} = await supabase
+            const {data,error} = await sbClient
                 .from("stat_datasets")
                 .insert({
                     ...payload,
@@ -786,7 +791,7 @@ async function loadSavedList(){
     area.innerHTML = "<p>読み込み中...</p>";
 
     try{
-        const {data,error} = await supabase
+        const {data,error} = await sbClient
             .from("stat_datasets")
             .select("*")
             .order("updated_at",{ascending:false});
@@ -902,7 +907,7 @@ async function publishCurrent(){
     for(let attempt=0;attempt<10;attempt++){
         const code = generateShareCode();
 
-        const {error} = await supabase
+        const {error} = await sbClient
             .from("stat_datasets")
             .update({
                 share_code:code,
@@ -970,7 +975,7 @@ async function stopSharing(item){
     if(!requireLogin()) return;
     if(!confirm("このデータの共有を停止しますか？")) return;
 
-    const {error} = await supabase
+    const {error} = await sbClient
         .from("stat_datasets")
         .update({
             is_shared:false,
@@ -997,7 +1002,7 @@ async function deleteSavedData(item){
     if(!requireLogin()) return;
     if(!confirm("「"+item.title+"」を削除しますか？")) return;
 
-    const {error} = await supabase
+    const {error} = await sbClient
         .from("stat_datasets")
         .delete()
         .eq("id",item.id);
@@ -1033,7 +1038,7 @@ async function loadSharedCode(){
     showMessage("shareLoadMessage","共有データを検索しています...");
 
     try{
-        const {data,error} = await supabase.rpc(
+        const {data,error} = await sbClient.rpc(
             "get_shared_dataset",
             {p_code:code}
         );
@@ -1054,7 +1059,6 @@ async function loadSharedCode(){
             groups:data.groups
         });
 
-        /* 共有データを他人の保存データとして上書きしない */
         currentSavedId = null;
 
         document.getElementById("saveTitle").value = data.title || "";
@@ -1427,7 +1431,6 @@ document.getElementById("boxAxis").addEventListener("change",draw);
 document.getElementById("title").addEventListener("change",draw);
 document.getElementById("unit").addEventListener("change",draw);
 
-/* Enterキーでログイン */
 document.getElementById("password").addEventListener("keydown",event=>{
     if(event.key==="Enter") signIn();
 });
