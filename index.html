@@ -4,118 +4,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数学統計ツール</title>
+<title>数学統計ツール Ver.1.1</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 20px;
-  font-family: "Meiryo", sans-serif;
-  background: #f4f6f9;
-  color: #253247;
-}
-.container {
-  max-width: 1100px;
-  margin: auto;
-}
-header {
-  margin-bottom: 22px;
-}
-h1 { margin: 0 0 8px; }
-.subtitle { color: #64748b; }
-.panel {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  margin-bottom: 18px;
-  box-shadow: 0 2px 8px #0000000c;
-}
-h2 {
-  font-size: 19px;
-  margin-top: 0;
-}
-input, textarea, select, button {
-  font: inherit;
-}
-input, textarea, select {
-  padding: 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  width: 100%;
-  background: white;
-}
-textarea {
-  min-height: 100px;
-  resize: vertical;
-}
-button {
-  border: 0;
-  border-radius: 7px;
-  padding: 10px 16px;
-  background: #2563eb;
-  color: white;
-  cursor: pointer;
-  margin: 4px 4px 4px 0;
-}
-button:hover { opacity: .88; }
-button.secondary { background: #64748b; }
-button.danger { background: #dc2626; }
-button.green { background: #15803d; }
-.row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.row > * { flex: 1; }
-.code-row input { max-width: 220px; }
-.message {
-  margin-top: 10px;
-  font-weight: bold;
-  min-height: 24px;
-}
-.message.error { color: #dc2626; }
-.message.success { color: #15803d; }
-.group-card {
-  border: 1px solid #dbe3ed;
-  border-radius: 9px;
-  padding: 14px;
-  margin: 12px 0;
-}
-.group-card h3 { margin: 0 0 10px; }
-.group-card textarea { margin-top: 8px; }
-.chart-area {
-  width: 100%;
-  min-height: 420px;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-th, td {
-  border: 1px solid #dbe3ed;
-  padding: 9px;
-  text-align: center;
-}
-th { background: #eef2f7; }
-.table-wrap { overflow-x: auto; }
-.small { color: #64748b; font-size: 13px; }
-@media(max-width:600px) {
-  body { padding: 10px; }
-  .panel { padding: 14px; }
-  .chart-area { min-height: 350px; }
-  .code-row input { max-width: none; }
-}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:Meiryo,sans-serif;background:#f4f6f9;color:#253247}
+.container{max-width:1150px;margin:auto}
+header{margin-bottom:22px}
+h1{margin:0 0 8px;font-size:27px}
+h2{font-size:19px;margin:0 0 14px}
+.subtitle,.small{color:#64748b;font-size:13px}
+.panel{background:#fff;padding:20px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #0000000c}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{flex:1;min-width:170px}
+label{display:block;font-size:14px;margin-bottom:6px}
+input,textarea,select,button{font:inherit}
+input,textarea,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff}
+textarea{min-height:100px;resize:vertical}
+button{border:0;border-radius:7px;padding:10px 16px;background:#2563eb;color:white;cursor:pointer;margin:4px 4px 4px 0}
+button:hover{opacity:.88}
+button.secondary{background:#64748b}
+button.danger{background:#dc2626}
+button.green{background:#15803d}
+.code-row input{max-width:220px}
+.message{margin-top:10px;min-height:24px;font-weight:bold}
+.message.error{color:#dc2626}.message.success{color:#15803d}
+.group-card{border:1px solid #dbe3ed;border-radius:9px;padding:14px;margin:12px 0}
+.group-card h3{margin:0 0 10px;font-size:16px}
+.group-card textarea{margin-top:8px}
+.chart-area{width:100%;min-height:430px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #dbe3ed;padding:9px;text-align:center;white-space:nowrap}
+th{background:#eef2f7}
+.note{padding:10px 12px;background:#eff6ff;border-radius:8px;color:#1e40af;font-size:13px;margin-top:12px}
+@media(max-width:650px){body{padding:10px}.panel{padding:14px}.chart-area{min-height:360px}.code-row input{max-width:none}.row{align-items:stretch}}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <header>
-  <h1>数学統計ツール</h1>
+  <h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.1.1</span></h1>
   <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
 </header>
 
@@ -123,26 +52,18 @@ th { background: #eef2f7; }
   <h2>① データコードで読み込む</h2>
   <p>先生から伝えられた5桁の数字を入力してください。</p>
   <div class="row code-row">
-    <input id="lessonCode" type="text" inputmode="numeric"
-      maxlength="5" placeholder="例：12345">
+    <div class="field"><label for="lessonCode">5桁のデータコード</label><input id="lessonCode" type="text" inputmode="numeric" maxlength="5" placeholder="例：12345"></div>
     <button onclick="loadCode()">データを読み込む</button>
   </div>
-  <div id="codeMessage" class="message"></div>
+  <div id="codeMessage" class="message" aria-live="polite"></div>
 </section>
 
 <section class="panel">
   <h2>② グラフの設定</h2>
   <div class="row">
-    <div>
-      <label>グラフのタイトル</label>
-      <input id="title" value="グループ比較">
-    </div>
-    <div>
-      <label>単位</label>
-      <input id="unit" value="値">
-    </div>
-    <div>
-      <label>グラフの種類</label>
+    <div class="field"><label for="title">グラフのタイトル</label><input id="title" value="グループ比較"></div>
+    <div class="field"><label for="unit">横軸・縦軸の単位</label><input id="unit" value="値"></div>
+    <div class="field"><label for="chartType">グラフの種類</label>
       <select id="chartType">
         <option value="box">箱ひげ図</option>
         <option value="hist">ヒストグラム</option>
@@ -150,14 +71,19 @@ th { background: #eef2f7; }
         <option value="frequency">度数折れ線</option>
       </select>
     </div>
+    <div class="field" id="axisSetting"><label for="boxAxis">箱ひげ図の縦軸</label>
+      <select id="boxAxis">
+        <option value="auto">自動調整（データの範囲に合わせる）</option>
+        <option value="zero">0から始める</option>
+      </select>
+    </div>
   </div>
+  <div class="note">箱ひげ図の縦軸は「自動調整」と「0から始める」を切り替えられます。自動調整では小さな差も見やすくなりますが、差が大きく見えることがあります。</div>
 </section>
 
 <section class="panel">
   <h2>③ データの入力・編集</h2>
-  <p class="small">
-    数値を入力してください。改行・カンマ・空白・タブで区切れます。
-  </p>
+  <p class="small">数値を入力してください。改行・カンマ・空白・タブで区切れます。</p>
   <div id="groups"></div>
   <button class="green" onclick="addEmptyGroup()">＋ グループを追加</button>
   <button onclick="draw()">グラフを更新</button>
@@ -173,55 +99,35 @@ th { background: #eef2f7; }
   <h2>⑤ 基本統計量</h2>
   <div class="table-wrap">
     <table>
-      <thead>
-        <tr>
-          <th>グループ</th>
-          <th>データ数</th>
-          <th>最小値</th>
-          <th>第1四分位数</th>
-          <th>中央値</th>
-          <th>第3四分位数</th>
-          <th>最大値</th>
-          <th>平均値</th>
-        </tr>
-      </thead>
+      <thead><tr><th>グループ</th><th>データ数</th><th>最小値</th><th>第1四分位数</th><th>中央値</th><th>第3四分位数</th><th>最大値</th><th>平均値</th></tr></thead>
       <tbody id="statistics"></tbody>
     </table>
   </div>
 </section>
-
 </div>
 
 <script>
 let groups = [];
+const lineStyles = ["solid","dash","dot","dashdot","longdash","longdashdot"];
+const markerSymbols = ["circle","square","triangle-up","diamond","cross","x","star","triangle-down"];
 
 function parseValues(text) {
-  return text
-    .trim()
-    .split(/[\s,、，]+/)
-    .filter(v => v !== "")
-    .map(Number)
-    .filter(v => Number.isFinite(v));
+  const tokens = text.trim().split(/[\s,、，]+/).filter(v => v !== "");
+  if (!tokens.length) return [];
+  return tokens.map(Number).filter(Number.isFinite);
 }
-
 function addGroup(name, values) {
-  const id = "group-" + Date.now() + "-" + Math.random();
-  groups.push({ id, name, values });
+  groups.push({id: "g" + Date.now() + Math.random(), name, values});
   renderGroups();
 }
-
-function addEmptyGroup() {
-  addGroup("新しいグループ", []);
-}
+function addEmptyGroup() { addGroup("新しいグループ", []); }
 
 function renderGroups() {
   const area = document.getElementById("groups");
   area.innerHTML = "";
-
   groups.forEach((group, index) => {
     const card = document.createElement("div");
     card.className = "group-card";
-
     const heading = document.createElement("h3");
     heading.textContent = "グループ " + (index + 1);
     card.appendChild(heading);
@@ -229,293 +135,212 @@ function renderGroups() {
     const nameLabel = document.createElement("label");
     nameLabel.textContent = "グループ名";
     card.appendChild(nameLabel);
-
     const nameInput = document.createElement("input");
     nameInput.value = group.name;
-    nameInput.addEventListener("input", () => {
-      group.name = nameInput.value;
-    });
+    nameInput.addEventListener("input", () => { group.name = nameInput.value; });
     card.appendChild(nameInput);
 
     const dataLabel = document.createElement("label");
-    dataLabel.textContent = "データ";
+    dataLabel.textContent = "データ（数値）";
     card.appendChild(dataLabel);
-
     const dataInput = document.createElement("textarea");
     dataInput.placeholder = "例：120 130 140 150";
     dataInput.value = group.values.join("\n");
-    dataInput.addEventListener("input", () => {
-      group.values = parseValues(dataInput.value);
-    });
+    dataInput.addEventListener("input", () => { group.values = parseValues(dataInput.value); });
     card.appendChild(dataInput);
 
-    const deleteButton = document.createElement("button");
-    deleteButton.className = "danger";
-    deleteButton.textContent = "このグループを削除";
-    deleteButton.addEventListener("click", () => {
-      groups = groups.filter(g => g.id !== group.id);
-      renderGroups();
-    });
-    card.appendChild(deleteButton);
-
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "このグループを削除";
+    del.addEventListener("click", () => { groups = groups.filter(g => g.id !== group.id); renderGroups(); draw(); });
+    card.appendChild(del);
     area.appendChild(card);
   });
 }
-
 function setData(data) {
-  if (!data || !Array.isArray(data.groups)) {
-    throw new Error("データの形式が正しくありません。");
-  }
-
+  if (!data || !Array.isArray(data.groups)) throw new Error("データの形式が正しくありません。");
   groups = [];
   data.groups.forEach(g => {
-    if (!g || !Array.isArray(g.values)) {
-      throw new Error("グループのデータ形式が正しくありません。");
-    }
-    addGroup(g.name || "グループ", g.values.map(Number).filter(Number.isFinite));
+    if (!g || !Array.isArray(g.values)) throw new Error("グループのデータ形式が正しくありません。");
+    const vals = g.values.map(Number);
+    if (vals.some(v => !Number.isFinite(v))) throw new Error("数値以外のデータが含まれています。");
+    groups.push({id:"g"+Date.now()+Math.random(), name:g.name || "グループ", values:vals});
   });
-
-  document.getElementById("title").value =
-    data.title || "グループ比較";
-  document.getElementById("unit").value =
-    data.unit || "値";
-  document.getElementById("chartType").value =
-    data.chartType || "box";
-
+  document.getElementById("title").value = data.title || "グループ比較";
+  document.getElementById("unit").value = data.unit || "値";
+  document.getElementById("chartType").value = data.chartType || "box";
+  document.getElementById("boxAxis").value = data.boxAxis || "auto";
   renderGroups();
   draw();
 }
-
 async function loadCode() {
   const code = document.getElementById("lessonCode").value.trim();
   const msg = document.getElementById("codeMessage");
-
   if (!/^\d{5}$/.test(code)) {
     msg.textContent = "5桁の数字を入力してください。";
     msg.className = "message error";
     return;
   }
-
   msg.textContent = "データを読み込んでいます...";
   msg.className = "message";
-
   try {
     const url = new URL("datasets.json", window.location.href);
     url.searchParams.set("v", Date.now());
-
-    const res = await fetch(url.toString(), { cache: "no-store" });
-
-    if (!res.ok) {
-      throw new Error("datasets.jsonを取得できません。HTTP " + res.status);
-    }
-
-    const db = await res.json();
-
-    if (!Object.prototype.hasOwnProperty.call(db, code)) {
-      throw new Error("コード " + code + " のデータが見つかりません。");
-    }
-
+    const response = await fetch(url.toString(), {cache:"no-store"});
+    if (!response.ok) throw new Error("datasets.jsonを取得できません（HTTP " + response.status + "）。");
+    const db = await response.json();
+    if (!Object.prototype.hasOwnProperty.call(db, code)) throw new Error("コード " + code + " のデータが見つかりません。");
     setData(db[code]);
-
     msg.textContent = "データを読み込みました。";
     msg.className = "message success";
-
   } catch (error) {
     console.error(error);
     msg.textContent = "読み込み失敗：" + error.message;
     msg.className = "message error";
   }
 }
-
 function quantile(sorted, p) {
-  if (sorted.length === 0) return NaN;
+  if (!sorted.length) return NaN;
   const index = (sorted.length - 1) * p;
-  const lower = Math.floor(index);
-  const upper = Math.ceil(index);
-  return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower);
+  const lo = Math.floor(index), hi = Math.ceil(index);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (index - lo);
 }
-
 function getStats(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const n = sorted.length;
-
-  if (!n) return null;
-
-  const sum = sorted.reduce((a, b) => a + b, 0);
-
-  return {
-    n,
-    min: sorted[0],
-    q1: quantile(sorted, 0.25),
-    median: quantile(sorted, 0.5),
-    q3: quantile(sorted, 0.75),
-    max: sorted[n - 1],
-    mean: sum / n,
-    sorted
-  };
+  const sorted = [...values].sort((a,b)=>a-b);
+  if (!sorted.length) return null;
+  return {n:sorted.length,min:sorted[0],q1:quantile(sorted,.25),median:quantile(sorted,.5),q3:quantile(sorted,.75),max:sorted[sorted.length-1],mean:sorted.reduce((a,b)=>a+b,0)/sorted.length};
 }
-
 function updateStatistics() {
   const tbody = document.getElementById("statistics");
   tbody.innerHTML = "";
-
-  groups.forEach(group => {
-    const values = group.values;
-    const stats = getStats(values);
-    if (!stats) return;
-
+  groups.forEach(g => {
+    const s = getStats(g.values);
+    if (!s) return;
     const tr = document.createElement("tr");
-    const cells = [
-      group.name,
-      stats.n,
-      stats.min,
-      stats.q1.toFixed(2),
-      stats.median.toFixed(2),
-      stats.q3.toFixed(2),
-      stats.max,
-      stats.mean.toFixed(2)
-    ];
-
-    cells.forEach(value => {
-      const td = document.createElement("td");
-      td.textContent = value;
-      tr.appendChild(td);
+    [g.name,s.n,s.min,s.q1.toFixed(2),s.median.toFixed(2),s.q3.toFixed(2),s.max,s.mean.toFixed(2)].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
     });
-
     tbody.appendChild(tr);
   });
 }
-
-function makeFrequencyTrace(group, allValues) {
-  const min = Math.min(...allValues);
-  const max = Math.max(...allValues);
-  const binCount = 10;
-  const width = (max - min) / binCount || 1;
-  const counts = Array(binCount).fill(0);
-
-  group.values.forEach(value => {
-    let index = Math.floor((value - min) / width);
-    if (index >= binCount) index = binCount - 1;
-    if (index >= 0) counts[index]++;
-  });
-
-  const x = counts.map((_, i) => min + width * (i + 0.5));
-
-  return {
-    x,
-    y: counts,
-    mode: "lines+markers",
-    type: "scatter",
-    name: group.name
-  };
+function paddedRange(values) {
+  let min = Math.min(...values), max = Math.max(...values);
+  if (min === max) { const d = Math.abs(min)*0.05 || 1; min -= d; max += d; }
+  const pad = (max-min)*0.08;
+  return [min-pad,max+pad];
 }
-
+function sharedBins(allValues) {
+  let min = Math.min(...allValues), max = Math.max(...allValues);
+  if (min === max) { min -= .5; max += .5; }
+  const count = Math.min(12, Math.max(5, Math.ceil(Math.sqrt(allValues.length))));
+  const size = (max-min)/count;
+  return {start:min,size,count};
+}
+function histogramCounts(values, bins) {
+  const counts = Array(bins.count).fill(0);
+  values.forEach(v => {
+    let i = Math.floor((v-bins.start)/bins.size);
+    if (i === bins.count) i--;
+    if (i >= 0 && i < bins.count) counts[i]++;
+  });
+  return counts;
+}
 function draw() {
-  groups.forEach(group => {
-    const text = document.querySelectorAll("#groups textarea");
-    const index = groups.indexOf(group);
-    if (text[index]) {
-      group.values = parseValues(text[index].value);
+  const cards = document.querySelectorAll("#groups .group-card");
+  cards.forEach((card,i) => {
+    const input = card.querySelector("textarea");
+    const name = card.querySelector("input");
+    if (groups[i]) {
+      groups[i].values = parseValues(input.value);
+      groups[i].name = name.value;
     }
   });
 
-  const validGroups = groups.filter(g => g.values.length > 0);
-  const title = document.getElementById("title").value;
-  const unit = document.getElementById("unit").value;
-  const chartType = document.getElementById("chartType").value;
-
+  const valid = groups.filter(g => g.values.length);
   updateStatistics();
-
-  if (!validGroups.length) {
-    Plotly.purge("chart");
-    document.getElementById("chart").innerHTML =
-      "データを入力するか、5桁のコードで読み込んでください。";
+  const chart = document.getElementById("chart");
+  if (!valid.length) {
+    Plotly.purge(chart);
+    chart.textContent = "データを入力するか、5桁のコードで読み込んでください。";
     return;
   }
+  const type = document.getElementById("chartType").value;
+  const title = document.getElementById("title").value;
+  const unit = document.getElementById("unit").value;
+  const all = valid.flatMap(g=>g.values);
+  const traces = [];
+  const colors = ["#2563eb","#ea580c","#16a34a","#9333ea","#db2777","#0891b2","#a16207","#475569"];
 
-  let traces = [];
-  const allValues = validGroups.flatMap(g => g.values);
-
-  if (chartType === "box") {
-    traces = validGroups.map(g => ({
-      y: g.values,
-      type: "box",
-      name: g.name,
-      boxpoints: "outliers"
-    }));
-  }
-
-  if (chartType === "hist") {
-    traces = validGroups.map(g => ({
-      x: g.values,
-      type: "histogram",
-      name: g.name,
-      opacity: 0.55,
-      autobinx: true
-    }));
-  }
-
-  if (chartType === "mean") {
-    traces = [{
-      x: validGroups.map(g => g.name),
-      y: validGroups.map(g => getStats(g.values).mean),
-      type: "bar",
-      name: "平均値"
-    }];
-  }
-
-  if (chartType === "frequency") {
-    traces = validGroups.map(g => makeFrequencyTrace(g, allValues));
+  if (type === "box") {
+    valid.forEach((g,i)=>traces.push({y:g.values,type:"box",name:g.name,boxpoints:"outliers",marker:{color:colors[i%colors.length]},line:{color:colors[i%colors.length]},fillcolor:colors[i%colors.length],opacity:.78}));
+  } else if (type === "hist") {
+    const bins = sharedBins(all);
+    valid.forEach((g,i)=>{
+      const counts = histogramCounts(g.values,bins);
+      const centers = counts.map((_,j)=>bins.start+(j+.5)*bins.size);
+      traces.push({
+        x:centers,y:counts,type:"bar",name:g.name,
+        marker:{color:colors[i%colors.length],line:{color:"#263445",width:1.2}},
+        width:bins.size*.82,
+        hovertemplate:"グループ："+g.name+"<br>階級の中心：%{x:.2f}<br>度数：%{y}<extra></extra>"
+      });
+    });
+  } else if (type === "mean") {
+    traces.push({x:valid.map(g=>g.name),y:valid.map(g=>getStats(g.values).mean),type:"bar",name:"平均値",marker:{color:valid.map((g,i)=>colors[i%colors.length]),line:{color:"#263445",width:1}}});
+  } else if (type === "frequency") {
+    const bins = sharedBins(all);
+    valid.forEach((g,i)=>{
+      const counts = histogramCounts(g.values,bins);
+      const centers = counts.map((_,j)=>bins.start+(j+.5)*bins.size);
+      traces.push({
+        x:centers,y:counts,type:"scatter",mode:"lines+markers",name:g.name,
+        line:{color:colors[i%colors.length],width:2.5,dash:lineStyles[i%lineStyles.length]},
+        marker:{symbol:markerSymbols[i%markerSymbols.length],size:9,color:colors[i%colors.length],line:{color:"#ffffff",width:1}},
+        hovertemplate:"グループ："+g.name+"<br>階級の中心：%{x:.2f}<br>度数：%{y}<extra></extra>"
+      });
+    });
   }
 
   const layout = {
-    title: { text: title },
-    xaxis: { title: chartType === "mean" ? "グループ" : "値" },
-    yaxis: {
-      title: chartType === "mean" ? unit : "度数",
-      rangemode: "tozero"
-    },
-    barmode: chartType === "hist" ? "overlay" : "group",
-    margin: { t: 65, r: 25, b: 65, l: 65 },
-    legend: { orientation: "h" }
+    title:{text:title},
+    margin:{t:65,r:25,b:65,l:65},
+    legend:{orientation:"h",y:-.22},
+    bargap:.12,
+    xaxis:{title:(type==="mean"?"グループ":unit),zeroline:false},
+    yaxis:{title:(type==="box"?unit:(type==="mean"?unit:"度数")),rangemode:"tozero",zeroline:false}
   };
-
-  if (chartType === "box") {
-    layout.yaxis.title = unit;
+  if (type==="box") {
+    const axisMode = document.getElementById("boxAxis").value;
+    const range = paddedRange(all);
+    if (axisMode==="zero") {
+      const min = Math.min(...all);
+      const max = Math.max(...all);
+      layout.yaxis.range = [Math.min(0,min), max + (max-Math.min(0,min))*.06 || 1];
+    } else {
+      layout.yaxis.range = range;
+    }
+    layout.yaxis.autorange = false;
     layout.xaxis.title = "グループ";
   }
-
-  if (chartType === "hist" || chartType === "frequency") {
+  if (type==="hist" || type==="frequency") {
     layout.xaxis.title = unit;
     layout.yaxis.title = "度数";
+    if (type==="hist") layout.barmode = "group";
   }
-
-  Plotly.newPlot("chart", traces, layout, {
-    responsive: true,
-    displaylogo: false
-  });
+  if (type==="mean") layout.xaxis.title = "グループ";
+  Plotly.newPlot(chart,traces,layout,{responsive:true,displaylogo:false});
 }
-
 function savePNG() {
-  if (!document.getElementById("chart").data) {
-    alert("先にグラフを作成してください。");
-    return;
-  }
-
-  Plotly.downloadImage("chart", {
-    format: "png",
-    filename: "数学統計グラフ",
-    width: 1200,
-    height: 800
-  });
+  const chart = document.getElementById("chart");
+  if (!chart.data || !chart.data.length) { alert("先にグラフを作成してください。"); return; }
+  Plotly.downloadImage(chart,{format:"png",filename:"数学統計グラフ",width:1200,height:800});
 }
-
-document.getElementById("chartType").addEventListener("change", draw);
-document.getElementById("title").addEventListener("change", draw);
-document.getElementById("unit").addEventListener("change", draw);
-
-addGroup("グループA", []);
-addGroup("グループB", []);
+document.getElementById("chartType").addEventListener("change",draw);
+document.getElementById("boxAxis").addEventListener("change",draw);
+document.getElementById("title").addEventListener("change",draw);
+document.getElementById("unit").addEventListener("change",draw);
+addGroup("グループA",[]);
+addGroup("グループB",[]);
 </script>
 </body>
 </html>
