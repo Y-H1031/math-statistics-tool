@@ -1,81 +1,521 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>かんたん統計分析</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学統計ツール</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
-:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#172033;background:#f3f7fb}
-*{box-sizing:border-box}body{margin:0}header{background:white;padding:22px 28px;border-bottom:1px solid #e4eaf1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:25px;margin:0 0 5px}.sub{color:#697586;margin:0}.version{background:#edf5ff;color:#2563b8;padding:9px 14px;border-radius:24px}
-main{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:22px;padding:24px;max-width:1500px;margin:auto}
-.panel{background:white;border:1px solid #e3eaf1;border-radius:18px;padding:22px;box-shadow:0 4px 18px #1b355008}
-h2{font-size:20px;margin:0 0 18px}h3{font-size:16px;margin:20px 0 10px}
-label{display:block;font-weight:650;margin:13px 0 6px}
-input,select,textarea{width:100%;border:1px solid #cbd5df;border-radius:10px;padding:12px;font:inherit;background:#fff}
-textarea{min-height:110px;resize:vertical}.hint{font-size:13px;color:#778394;line-height:1.6}
-button{border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer;background:#edf2f8;color:#243247}
-button.primary{background:#2563eb;color:white}button:hover{filter:brightness(.97)}
-.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.group{border:1px solid #e1e8f0;border-radius:12px;padding:12px;margin:10px 0}
-.group-head{display:flex;gap:8px;align-items:center}.group-head input{font-weight:650}
-.actions{display:flex;gap:10px;margin:14px 0}.actions button{flex:1}
-#chart{width:100%;min-height:430px}.stats{overflow:auto;margin-top:20px}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:10px;border-bottom:1px solid #e6ebf1;text-align:center;white-space:nowrap}th{background:#f6f8fb}
-.notice{padding:12px;background:#f0f7ff;border-radius:10px;color:#31577f;font-size:13px;line-height:1.6}
-@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.panel{padding:16px}header{padding:18px}}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: "Meiryo", sans-serif;
+  background: #f4f6f9;
+  color: #253247;
+}
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+header {
+  margin-bottom: 22px;
+}
+h1 { margin: 0 0 8px; }
+.subtitle { color: #64748b; }
+.panel {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px #0000000c;
+}
+h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+input, textarea, select, button {
+  font: inherit;
+}
+input, textarea, select {
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  width: 100%;
+  background: white;
+}
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+button {
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 16px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+  margin: 4px 4px 4px 0;
+}
+button:hover { opacity: .88; }
+button.secondary { background: #64748b; }
+button.danger { background: #dc2626; }
+button.green { background: #15803d; }
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.row > * { flex: 1; }
+.code-row input { max-width: 220px; }
+.message {
+  margin-top: 10px;
+  font-weight: bold;
+  min-height: 24px;
+}
+.message.error { color: #dc2626; }
+.message.success { color: #15803d; }
+.group-card {
+  border: 1px solid #dbe3ed;
+  border-radius: 9px;
+  padding: 14px;
+  margin: 12px 0;
+}
+.group-card h3 { margin: 0 0 10px; }
+.group-card textarea { margin-top: 8px; }
+.chart-area {
+  width: 100%;
+  min-height: 420px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  border: 1px solid #dbe3ed;
+  padding: 9px;
+  text-align: center;
+}
+th { background: #eef2f7; }
+.table-wrap { overflow-x: auto; }
+.small { color: #64748b; font-size: 13px; }
+@media(max-width:600px) {
+  body { padding: 10px; }
+  .panel { padding: 14px; }
+  .chart-area { min-height: 350px; }
+  .code-row input { max-width: none; }
+}
 </style>
 </head>
+
 <body>
-<header><div><h1>かんたん統計分析</h1><p class="sub">大量データをグループごとに分類し、グラフ・統計量を比較する学習用ツール</p></div><div class="version">中学校数学・データの活用｜Ver.0.3</div></header>
-<main>
+<div class="container">
+
+<header>
+  <h1>数学統計ツール</h1>
+  <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
+</header>
+
 <section class="panel">
-<h2>① データを準備する</h2>
-<div class="notice">授業で配布された5桁のコードを入力すると、登録済みデータを読み込めます。</div>
-<label for="lessonCode">5桁のデータコード</label>
-<div class="row"><input id="lessonCode" inputmode="numeric" maxlength="5" placeholder="例：12345"><button class="primary" onclick="loadCode()">データを読み込む</button></div>
-<p class="hint" id="codeMessage">コードを入力して「データを読み込む」を押してください。</p>
-<hr style="border:0;border-top:1px solid #e7edf3;margin:20px 0">
-<label for="chartType">分析するグラフ</label>
-<select id="chartType"><option value="box">箱ひげ図（グループ比較）</option><option value="hist">ヒストグラム</option><option value="bar">平均値の棒グラフ</option><option value="line">度数折れ線（階級ごとの比較）</option></select>
-<label for="title">グラフタイトル</label><input id="title" value="グループごとのデータ比較">
-<label for="unit">データの単位・項目</label><input id="unit" value="値">
-<h3>データグループ</h3>
-<div id="groups"></div>
-<div class="actions"><button onclick="addGroup()">＋ グループ追加</button><button onclick="loadSample()">サンプルデータ</button></div>
-<p class="hint">各グループに数値を貼り付けてください。改行・カンマ・空白・タブ区切りに対応しています。Excelの列をそのまま貼り付けられます。</p>
-<div class="actions"><button onclick="clearAll()">全データを消去</button><button class="primary" onclick="draw()">グラフ・統計量を更新</button></div>
+  <h2>① データコードで読み込む</h2>
+  <p>先生から伝えられた5桁の数字を入力してください。</p>
+  <div class="row code-row">
+    <input id="lessonCode" type="text" inputmode="numeric"
+      maxlength="5" placeholder="例：12345">
+    <button onclick="loadCode()">データを読み込む</button>
+  </div>
+  <div id="codeMessage" class="message"></div>
 </section>
+
 <section class="panel">
-<div class="row"><h2 style="margin:0">② グラフで比較する</h2><button onclick="savePNG()" style="max-width:130px">PNGで保存</button></div>
-<div id="chart"></div>
-<p class="hint" id="chartHint">各グループを入力し、「グラフ・統計量を更新」を押してください。</p>
-<div class="stats"><h2>③ 統計量を確認する</h2><div id="stats"></div></div>
+  <h2>② グラフの設定</h2>
+  <div class="row">
+    <div>
+      <label>グラフのタイトル</label>
+      <input id="title" value="グループ比較">
+    </div>
+    <div>
+      <label>単位</label>
+      <input id="unit" value="値">
+    </div>
+    <div>
+      <label>グラフの種類</label>
+      <select id="chartType">
+        <option value="box">箱ひげ図</option>
+        <option value="hist">ヒストグラム</option>
+        <option value="mean">平均値の棒グラフ</option>
+        <option value="frequency">度数折れ線</option>
+      </select>
+    </div>
+  </div>
 </section>
-</main>
+
+<section class="panel">
+  <h2>③ データの入力・編集</h2>
+  <p class="small">
+    数値を入力してください。改行・カンマ・空白・タブで区切れます。
+  </p>
+  <div id="groups"></div>
+  <button class="green" onclick="addEmptyGroup()">＋ グループを追加</button>
+  <button onclick="draw()">グラフを更新</button>
+</section>
+
+<section class="panel">
+  <h2>④ グラフ</h2>
+  <div id="chart" class="chart-area"></div>
+  <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
+</section>
+
+<section class="panel">
+  <h2>⑤ 基本統計量</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>グループ</th>
+          <th>データ数</th>
+          <th>最小値</th>
+          <th>第1四分位数</th>
+          <th>中央値</th>
+          <th>第3四分位数</th>
+          <th>最大値</th>
+          <th>平均値</th>
+        </tr>
+      </thead>
+      <tbody id="statistics"></tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+
 <script>
-let groups=[];
-function addGroup(name="",values=""){const id=Date.now()+Math.random();groups.push({id,name,values});renderGroups();}
-function renderGroups(){const root=document.getElementById('groups');root.innerHTML='';groups.forEach((g,i)=>{const d=document.createElement('div');d.className='group';d.innerHTML=`<div class="group-head"><input aria-label="グループ名" placeholder="グループ名（例：10代）" value="${escapeHtml(g.name)}" data-name="${g.id}"><button data-remove="${g.id}" style="flex:0 0 auto">削除</button></div><label>数値データ</label><textarea placeholder="数値を改行またはカンマ区切りで入力" data-values="${g.id}">${escapeHtml(g.values)}</textarea>`;root.appendChild(d);});root.querySelectorAll('[data-name]').forEach(e=>e.addEventListener('input',()=>groups.find(g=>g.id==e.dataset.name).name=e.value));root.querySelectorAll('[data-values]').forEach(e=>e.addEventListener('input',()=>groups.find(g=>g.id==e.dataset.values).values=e.value));root.querySelectorAll('[data-remove]').forEach(e=>e.addEventListener('click',()=>{groups=groups.filter(g=>g.id!=e.dataset.remove);renderGroups();}));}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function parse(v){return String(v).trim().split(/[\s,、;]+/).map(Number).filter(Number.isFinite);}
-function setData(data){groups=[];data.groups.forEach(g=>addGroup(g.name,g.values.join('\\n')));document.getElementById('title').value=data.title||'グループ比較';document.getElementById('unit').value=data.unit||'値';document.getElementById('chartType').value=data.chartType||'box';draw();}
-async function loadCode(){const code=document.getElementById('lessonCode').value.trim();const msg=document.getElementById('codeMessage');if(!/^\\d{5}$/.test(code)){msg.textContent='5桁の数字を入力してください。';return;}try{const res=await fetch('./datasets.json?'+Date.now());if(!res.ok)throw Error();const db=await res.json();if(!db[code]){msg.textContent='このコードのデータは見つかりません。先生に確認してください。';return;}setData(db[code]);msg.textContent='データを読み込みました。グラフを確認してください。';}catch(e){msg.textContent='データを読み込めません。datasets.jsonがGitHubにアップロードされているか確認してください。';}}
-function loadSample(){setData({title:'年代別の睡眠時間の比較',unit:'時間',chartType:'box',groups:[{name:'10代',values:[6,7,7.5,8,6.5,7,8,7.5,6,7]},{name:'20代',values:[5,6,6.5,7,5.5,6,7,6.5,5,6]},{name:'30代',values:[5,5.5,6,6.5,7,5.5,6,6,5,6]}]});}
-function clearAll(){groups=[];addGroup('グループ1','');document.getElementById('stats').innerHTML='';Plotly.purge('chart');}
-function median(a){const n=a.length,m=Math.floor(n/2);return n%2?a[m]:(a[m-1]+a[m])/2;}
-function summary(a){const s=[...a].sort((x,y)=>x-y),n=s.length,avg=s.reduce((x,y)=>x+y,0)/n;const q1=median(s.slice(0,Math.floor(n/2))),q2=median(s),q3=median(s.slice(Math.ceil(n/2)));return {n,min:s[0],q1,med:q2,q3,max:s[n-1],mean:avg};}
-function draw(){const data=groups.map(g=>({name:g.name||'グループ',values:parse(g.values)})).filter(g=>g.values.length);if(!data.length){document.getElementById('chartHint').textContent='数値データを入力してください。';return;}
-const type=document.getElementById('chartType').value,title=document.getElementById('title').value,unit=document.getElementById('unit').value;let traces=[];
-if(type==='box')traces=data.map(g=>({y:g.values,type:'box',name:g.name,boxpoints:'outliers'}));
-if(type==='hist')traces=data.map(g=>({x:g.values,type:'histogram',name:g.name,opacity:.6}));
-if(type==='bar')traces=[{x:data.map(g=>g.name),y:data.map(g=>summary(g.values).mean),type:'bar'}];
-if(type==='line'){traces=data.map(g=>{const min=Math.min(...g.values),max=Math.max(...g.values),w=(max-min||1)/5,counts=Array(5).fill(0);g.values.forEach(v=>counts[Math.min(4,Math.floor((v-min)/w))]++);return {x:counts.map((_,i)=>(min+w*(i+.5)).toFixed(1)),y:counts,mode:'lines+markers',name:g.name};});}
-Plotly.newPlot('chart',traces,{title,xaxis:{title:type==='box'||type==='hist'?'':unit},yaxis:{title:type==='hist'||type==='line'?'度数':unit},barmode:type==='hist'?'overlay':'group',margin:{t:55,l:55,r:20,b:60},legend:{orientation:'h'}},{responsive:true,displaylogo:false});
-document.getElementById('chartHint').textContent='データ数や分布の形を比べ、グループ間の違いを考察しましょう。';
-const rows=data.map(g=>({name:g.name,...summary(g.values)}));document.getElementById('stats').innerHTML='<table><thead><tr><th>グループ</th><th>データ数</th><th>最小値</th><th>第1四分位数</th><th>中央値</th><th>第3四分位数</th><th>最大値</th><th>平均値</th></tr></thead><tbody>'+rows.map(r=>`<tr><th>${escapeHtml(r.name)}</th><td>${r.n}</td><td>${r.min}</td><td>${r.q1}</td><td>${r.med}</td><td>${r.q3}</td><td>${r.max}</td><td>${r.mean.toFixed(2)}</td></tr>`).join('')+'</tbody></table>';
+let groups = [];
+
+function parseValues(text) {
+  return text
+    .trim()
+    .split(/[\s,、，]+/)
+    .filter(v => v !== "")
+    .map(Number)
+    .filter(v => Number.isFinite(v));
 }
-function savePNG(){Plotly.downloadImage('chart',{format:'png',filename:'統計分析グラフ',width:1200,height:700});}
-addGroup('グループ1','');
+
+function addGroup(name, values) {
+  const id = "group-" + Date.now() + "-" + Math.random();
+  groups.push({ id, name, values });
+  renderGroups();
+}
+
+function addEmptyGroup() {
+  addGroup("新しいグループ", []);
+}
+
+function renderGroups() {
+  const area = document.getElementById("groups");
+  area.innerHTML = "";
+
+  groups.forEach((group, index) => {
+    const card = document.createElement("div");
+    card.className = "group-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = "グループ " + (index + 1);
+    card.appendChild(heading);
+
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "グループ名";
+    card.appendChild(nameLabel);
+
+    const nameInput = document.createElement("input");
+    nameInput.value = group.name;
+    nameInput.addEventListener("input", () => {
+      group.name = nameInput.value;
+    });
+    card.appendChild(nameInput);
+
+    const dataLabel = document.createElement("label");
+    dataLabel.textContent = "データ";
+    card.appendChild(dataLabel);
+
+    const dataInput = document.createElement("textarea");
+    dataInput.placeholder = "例：120 130 140 150";
+    dataInput.value = group.values.join("\n");
+    dataInput.addEventListener("input", () => {
+      group.values = parseValues(dataInput.value);
+    });
+    card.appendChild(dataInput);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "danger";
+    deleteButton.textContent = "このグループを削除";
+    deleteButton.addEventListener("click", () => {
+      groups = groups.filter(g => g.id !== group.id);
+      renderGroups();
+    });
+    card.appendChild(deleteButton);
+
+    area.appendChild(card);
+  });
+}
+
+function setData(data) {
+  if (!data || !Array.isArray(data.groups)) {
+    throw new Error("データの形式が正しくありません。");
+  }
+
+  groups = [];
+  data.groups.forEach(g => {
+    if (!g || !Array.isArray(g.values)) {
+      throw new Error("グループのデータ形式が正しくありません。");
+    }
+    addGroup(g.name || "グループ", g.values.map(Number).filter(Number.isFinite));
+  });
+
+  document.getElementById("title").value =
+    data.title || "グループ比較";
+  document.getElementById("unit").value =
+    data.unit || "値";
+  document.getElementById("chartType").value =
+    data.chartType || "box";
+
+  renderGroups();
+  draw();
+}
+
+async function loadCode() {
+  const code = document.getElementById("lessonCode").value.trim();
+  const msg = document.getElementById("codeMessage");
+
+  if (!/^\d{5}$/.test(code)) {
+    msg.textContent = "5桁の数字を入力してください。";
+    msg.className = "message error";
+    return;
+  }
+
+  msg.textContent = "データを読み込んでいます...";
+  msg.className = "message";
+
+  try {
+    const url = new URL("datasets.json", window.location.href);
+    url.searchParams.set("v", Date.now());
+
+    const res = await fetch(url.toString(), { cache: "no-store" });
+
+    if (!res.ok) {
+      throw new Error("datasets.jsonを取得できません。HTTP " + res.status);
+    }
+
+    const db = await res.json();
+
+    if (!Object.prototype.hasOwnProperty.call(db, code)) {
+      throw new Error("コード " + code + " のデータが見つかりません。");
+    }
+
+    setData(db[code]);
+
+    msg.textContent = "データを読み込みました。";
+    msg.className = "message success";
+
+  } catch (error) {
+    console.error(error);
+    msg.textContent = "読み込み失敗：" + error.message;
+    msg.className = "message error";
+  }
+}
+
+function quantile(sorted, p) {
+  if (sorted.length === 0) return NaN;
+  const index = (sorted.length - 1) * p;
+  const lower = Math.floor(index);
+  const upper = Math.ceil(index);
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower);
+}
+
+function getStats(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const n = sorted.length;
+
+  if (!n) return null;
+
+  const sum = sorted.reduce((a, b) => a + b, 0);
+
+  return {
+    n,
+    min: sorted[0],
+    q1: quantile(sorted, 0.25),
+    median: quantile(sorted, 0.5),
+    q3: quantile(sorted, 0.75),
+    max: sorted[n - 1],
+    mean: sum / n,
+    sorted
+  };
+}
+
+function updateStatistics() {
+  const tbody = document.getElementById("statistics");
+  tbody.innerHTML = "";
+
+  groups.forEach(group => {
+    const values = group.values;
+    const stats = getStats(values);
+    if (!stats) return;
+
+    const tr = document.createElement("tr");
+    const cells = [
+      group.name,
+      stats.n,
+      stats.min,
+      stats.q1.toFixed(2),
+      stats.median.toFixed(2),
+      stats.q3.toFixed(2),
+      stats.max,
+      stats.mean.toFixed(2)
+    ];
+
+    cells.forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+}
+
+function makeFrequencyTrace(group, allValues) {
+  const min = Math.min(...allValues);
+  const max = Math.max(...allValues);
+  const binCount = 10;
+  const width = (max - min) / binCount || 1;
+  const counts = Array(binCount).fill(0);
+
+  group.values.forEach(value => {
+    let index = Math.floor((value - min) / width);
+    if (index >= binCount) index = binCount - 1;
+    if (index >= 0) counts[index]++;
+  });
+
+  const x = counts.map((_, i) => min + width * (i + 0.5));
+
+  return {
+    x,
+    y: counts,
+    mode: "lines+markers",
+    type: "scatter",
+    name: group.name
+  };
+}
+
+function draw() {
+  groups.forEach(group => {
+    const text = document.querySelectorAll("#groups textarea");
+    const index = groups.indexOf(group);
+    if (text[index]) {
+      group.values = parseValues(text[index].value);
+    }
+  });
+
+  const validGroups = groups.filter(g => g.values.length > 0);
+  const title = document.getElementById("title").value;
+  const unit = document.getElementById("unit").value;
+  const chartType = document.getElementById("chartType").value;
+
+  updateStatistics();
+
+  if (!validGroups.length) {
+    Plotly.purge("chart");
+    document.getElementById("chart").innerHTML =
+      "データを入力するか、5桁のコードで読み込んでください。";
+    return;
+  }
+
+  let traces = [];
+  const allValues = validGroups.flatMap(g => g.values);
+
+  if (chartType === "box") {
+    traces = validGroups.map(g => ({
+      y: g.values,
+      type: "box",
+      name: g.name,
+      boxpoints: "outliers"
+    }));
+  }
+
+  if (chartType === "hist") {
+    traces = validGroups.map(g => ({
+      x: g.values,
+      type: "histogram",
+      name: g.name,
+      opacity: 0.55,
+      autobinx: true
+    }));
+  }
+
+  if (chartType === "mean") {
+    traces = [{
+      x: validGroups.map(g => g.name),
+      y: validGroups.map(g => getStats(g.values).mean),
+      type: "bar",
+      name: "平均値"
+    }];
+  }
+
+  if (chartType === "frequency") {
+    traces = validGroups.map(g => makeFrequencyTrace(g, allValues));
+  }
+
+  const layout = {
+    title: { text: title },
+    xaxis: { title: chartType === "mean" ? "グループ" : "値" },
+    yaxis: {
+      title: chartType === "mean" ? unit : "度数",
+      rangemode: "tozero"
+    },
+    barmode: chartType === "hist" ? "overlay" : "group",
+    margin: { t: 65, r: 25, b: 65, l: 65 },
+    legend: { orientation: "h" }
+  };
+
+  if (chartType === "box") {
+    layout.yaxis.title = unit;
+    layout.xaxis.title = "グループ";
+  }
+
+  if (chartType === "hist" || chartType === "frequency") {
+    layout.xaxis.title = unit;
+    layout.yaxis.title = "度数";
+  }
+
+  Plotly.newPlot("chart", traces, layout, {
+    responsive: true,
+    displaylogo: false
+  });
+}
+
+function savePNG() {
+  if (!document.getElementById("chart").data) {
+    alert("先にグラフを作成してください。");
+    return;
+  }
+
+  Plotly.downloadImage("chart", {
+    format: "png",
+    filename: "数学統計グラフ",
+    width: 1200,
+    height: 800
+  });
+}
+
+document.getElementById("chartType").addEventListener("change", draw);
+document.getElementById("title").addEventListener("change", draw);
+document.getElementById("unit").addEventListener("change", draw);
+
+addGroup("グループA", []);
+addGroup("グループB", []);
 </script>
-</body></html>
+</body>
+</html>
