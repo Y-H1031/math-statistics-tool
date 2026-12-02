@@ -54,6 +54,7 @@ th{background:#eef2f7}
 .saved-item strong{display:block;margin-bottom:5px}
 .share-code{font-size:30px;font-weight:bold;letter-spacing:5px;color:#15803d;margin:12px 0}
 .hidden{display:none!important}
+.loading-screen{text-align:center;padding:60px 20px;color:#64748b}
 @media(max-width:650px){
  body{padding:10px}
  .panel{padding:14px}
@@ -66,15 +67,16 @@ th{background:#eef2f7}
 </head>
 
 <body>
-
 <div class="container">
 
-<!-- ================================= -->
+<!-- 認証確認中 -->
+<section id="loadingScreen" class="panel loading-screen">
+<h2>数学統計ツール</h2>
+<p>ログイン状態を確認しています...</p>
+</section>
+
 <!-- ログイン画面 -->
-<!-- ================================= -->
-
-<section id="loginScreen" class="panel auth-panel">
-
+<section id="loginScreen" class="panel auth-panel hidden">
 <div class="auth-title">
 <h1>数学統計ツール</h1>
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
@@ -85,19 +87,15 @@ th{background:#eef2f7}
 </div>
 
 <div class="auth-form">
-
 <label for="email">メールアドレス</label>
-<input id="email" type="email" autocomplete="email"
-placeholder="メールアドレスを入力">
+<input id="email" type="email" autocomplete="email" placeholder="メールアドレスを入力">
 
 <label for="password">パスワード</label>
-<input id="password" type="password"
-autocomplete="current-password"
-placeholder="パスワード（6文字以上）">
+<input id="password" type="password" autocomplete="current-password" placeholder="パスワード（6文字以上）">
 
 <div class="auth-buttons">
-<button onclick="signIn()">ログイン</button>
-<button class="secondary" onclick="signUp()">新規登録</button>
+<button id="loginButton" onclick="signIn()">ログイン</button>
+<button id="signupButton" class="secondary" onclick="signUp()">新規登録</button>
 </div>
 
 <div id="authMessage" class="message" aria-live="polite"></div>
@@ -106,75 +104,50 @@ placeholder="パスワード（6文字以上）">
 新規登録後、確認メールが届いた場合はメール内のリンクを開いてください。
 認証が完了するとログインできるようになります。
 </div>
-
 </div>
 </section>
 
-
-<!-- ================================= -->
 <!-- ログイン後のアプリ -->
-<!-- ================================= -->
-
 <div id="appScreen" class="hidden">
 
 <header>
-<h1>
-数学統計ツール
-<span style="font-size:14px;color:#64748b">Ver.2.1</span>
-</h1>
+<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.1</span></h1>
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
 </header>
 
-
-<!-- アカウント情報 -->
-
+<!-- アカウント -->
 <section class="panel">
 <h2>アカウント</h2>
 <div id="userStatus" class="auth-status"></div>
 <button class="secondary" onclick="signOut()">ログアウト</button>
 </section>
 
-
 <!-- 保存・管理 -->
-
 <section class="panel">
 <h2>① 自分のデータを保存・管理</h2>
-
-<p class="small">
-作成したデータやグラフの設定を保存できます。
-</p>
+<p class="small">作成したデータやグラフの設定を保存できます。</p>
 
 <div class="row">
 <div class="field">
 <label for="saveTitle">保存するデータの名前</label>
-<input id="saveTitle" type="text"
-placeholder="例：クラス別身長データ">
+<input id="saveTitle" type="text" placeholder="例：クラス別身長データ">
 </div>
 </div>
 
 <button class="green" onclick="saveCurrent()">現在のデータを保存・更新</button>
 <button class="secondary" onclick="loadSavedList()">保存データ一覧を更新</button>
-
 <div id="saveMessage" class="message"></div>
 
 <h3>保存したデータ</h3>
-<div id="savedList">
-<p class="small">保存データはありません。</p>
-</div>
+<div id="savedList"><p class="small">保存データはありません。</p></div>
 </section>
 
-
 <!-- 共有 -->
-
 <section class="panel">
 <h2>② 5文字コードでデータを共有</h2>
-
-<p>
-保存したデータを5文字の英数字コードで共有できます。
-</p>
+<p>保存したデータを5文字の英数字コードで共有できます。</p>
 
 <button class="green" onclick="publishCurrent()">現在のデータを保存して共有する</button>
-
 <div id="shareResult"></div>
 <div id="shareMessage" class="message"></div>
 
@@ -186,61 +159,42 @@ placeholder="例：クラス別身長データ">
 <hr style="border:0;border-top:1px solid #e2e8f0;margin:20px 0">
 
 <h3>共有コードから読み込む</h3>
-
 <div class="row">
 <div class="field">
 <label for="shareCodeInput">5文字の共有コード</label>
-<input id="shareCodeInput" type="text"
-maxlength="5" placeholder="例：A7K2P"
-style="text-transform:uppercase">
+<input id="shareCodeInput" type="text" maxlength="5" placeholder="例：A7K2P" style="text-transform:uppercase">
 </div>
-
 <button onclick="loadSharedCode()">共有データを読み込む</button>
 </div>
-
 <div id="shareLoadMessage" class="message"></div>
 </section>
 
-
-<!-- 授業用データコード -->
-
+<!-- 授業用データ -->
 <section class="panel">
 <h2>③ 授業用データコードで読み込む</h2>
-
 <p>先生から伝えられた5桁の数字を入力してください。</p>
-
 <div class="row">
 <div class="field">
 <label for="lessonCode">5桁のデータコード</label>
-<input id="lessonCode" type="text"
-inputmode="numeric" maxlength="5"
-placeholder="例：12345">
+<input id="lessonCode" type="text" inputmode="numeric" maxlength="5" placeholder="例：12345">
 </div>
-
 <button onclick="loadCode()">データを読み込む</button>
 </div>
-
 <div id="codeMessage" class="message"></div>
 </section>
 
-
 <!-- グラフ設定 -->
-
 <section class="panel">
 <h2>④ グラフの設定</h2>
-
 <div class="row">
-
 <div class="field">
 <label for="title">グラフのタイトル</label>
 <input id="title" value="グループ比較">
 </div>
-
 <div class="field">
 <label for="unit">横軸・縦軸の単位</label>
 <input id="unit" value="値">
 </div>
-
 <div class="field">
 <label for="chartType">グラフの種類</label>
 <select id="chartType">
@@ -250,7 +204,6 @@ placeholder="例：12345">
 <option value="frequency">度数折れ線</option>
 </select>
 </div>
-
 <div class="field">
 <label for="boxAxis">箱ひげ図の縦軸</label>
 <select id="boxAxis">
@@ -258,45 +211,31 @@ placeholder="例：12345">
 <option value="zero">0から始める</option>
 </select>
 </div>
-
 </div>
-
 <div class="note">
 箱ひげ図の縦軸は「自動調整」と「0から始める」を切り替えられます。
 </div>
 </section>
 
-
 <!-- データ入力 -->
-
 <section class="panel">
 <h2>⑤ データの入力・編集</h2>
-
-<p class="small">
-数値を入力してください。改行・カンマ・空白・タブで区切れます。
-</p>
-
+<p class="small">数値を入力してください。改行・カンマ・空白・タブで区切れます。</p>
 <div id="groups"></div>
-
 <button class="green" onclick="addEmptyGroup()">＋ グループを追加</button>
 <button onclick="draw()">グラフを更新</button>
 </section>
 
-
 <!-- グラフ -->
-
 <section class="panel">
 <h2>⑥ グラフ</h2>
 <div id="chart" class="chart-area"></div>
 <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
 </section>
 
-
 <!-- 統計量 -->
-
 <section class="panel">
 <h2>⑦ 基本統計量</h2>
-
 <div class="table-wrap">
 <table>
 <thead>
@@ -319,24 +258,18 @@ placeholder="例：12345">
 </div>
 </div>
 
-
 <script>
-
 /* =========================================
    Supabase接続設定
 ========================================= */
 
-const SUPABASE_URL =
-"https://jvbuiyjafdhtiunfwxdg.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_OPhwjAbWBs9EWVoktA4cEw_Af1t9UPx";
+const SUPABASE_URL = "https://jvbuiyjafdhtiunfwxdg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OPhwjAbWBs9EWVoktA4cEw_Af1t9UPx";
 
 const supabase = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
+    SUPABASE_URL,
+    SUPABASE_KEY
 );
-
 
 /* =========================================
    アプリの状態
@@ -346,1360 +279,1158 @@ let groups = [];
 let currentUser = null;
 let currentSavedId = null;
 let authReady = false;
+let authBusy = false;
 
 const lineStyles = [
-"solid","dash","dot","dashdot","longdash","longdashdot"
+    "solid","dash","dot","dashdot","longdash","longdashdot"
 ];
 
 const markerSymbols = [
-"circle","square","triangle-up","diamond",
-"cross","x","star","triangle-down"
+    "circle","square","triangle-up","diamond",
+    "cross","x","star","triangle-down"
 ];
 
 const colors = [
-"#2563eb","#ea580c","#16a34a","#9333ea",
-"#db2777","#0891b2","#a16207","#475569"
+    "#2563eb","#ea580c","#16a34a","#9333ea",
+    "#db2777","#0891b2","#a16207","#475569"
 ];
-
 
 /* =========================================
    画面切り替え
 ========================================= */
 
-function showLogin() {
-
-document.getElementById("loginScreen")
-.classList.remove("hidden");
-
-document.getElementById("appScreen")
-.classList.add("hidden");
-
+function showLoading(){
+    document.getElementById("loadingScreen").classList.remove("hidden");
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.add("hidden");
 }
 
-function showApp() {
-
-document.getElementById("loginScreen")
-.classList.add("hidden");
-
-document.getElementById("appScreen")
-.classList.remove("hidden");
-
-document.getElementById("userStatus").textContent =
-"ログイン中："+currentUser.email;
-
-loadSavedList();
-
+function showLogin(){
+    document.getElementById("loadingScreen").classList.add("hidden");
+    document.getElementById("loginScreen").classList.remove("hidden");
+    document.getElementById("appScreen").classList.add("hidden");
 }
 
+function showApp(){
+    if(!currentUser) return;
+
+    document.getElementById("loadingScreen").classList.add("hidden");
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.remove("hidden");
+
+    document.getElementById("userStatus").textContent =
+        "ログイン中："+currentUser.email;
+
+    loadSavedList();
+}
+
+/* =========================================
+   メッセージ表示
+========================================= */
+
+function showMessage(id,text,type=""){
+    const el = document.getElementById(id);
+    if(!el) return;
+
+    el.textContent = text;
+    el.className = "message "+type;
+}
 
 /* =========================================
    認証状態の確認
 ========================================= */
 
-async function initializeAuth() {
+async function initializeAuth(){
+    showLoading();
 
-const {data,error} = await supabase.auth.getSession();
+    try{
+        const {data,error} = await supabase.auth.getSession();
 
-if(error) {
-console.error(error);
-showMessage("authMessage",error.message,"error");
-}
+        if(error) throw error;
 
-currentUser = data.session?.user || null;
-authReady = true;
+        currentUser = data.session?.user || null;
+        authReady = true;
 
-if(currentUser) {
-showApp();
-} else {
-showLogin();
-}
-
+        if(currentUser){
+            showApp();
+        }else{
+            showLogin();
+        }
+    }catch(error){
+        console.error(error);
+        authReady = true;
+        currentUser = null;
+        showLogin();
+        showMessage("authMessage","認証状態を確認できませんでした。再度ログインしてください。","error");
+    }
 }
 
 supabase.auth.onAuthStateChange((event,session)=>{
+    currentUser = session?.user || null;
 
-currentUser = session?.user || null;
+    if(!authReady) return;
 
-if(!authReady) return;
-
-if(currentUser) {
-showApp();
-} else {
-showLogin();
-currentSavedId = null;
-}
-
+    if(currentUser){
+        showApp();
+    }else{
+        currentSavedId = null;
+        showLogin();
+    }
 });
 
-
 /* =========================================
-   メッセージ
+   認証ボタンの状態
 ========================================= */
 
-function showMessage(id,text,type="") {
+function setAuthBusy(busy){
+    authBusy = busy;
 
-const el = document.getElementById(id);
-
-el.textContent = text;
-el.className = "message "+type;
-
+    document.getElementById("loginButton").disabled = busy;
+    document.getElementById("signupButton").disabled = busy;
 }
-
 
 /* =========================================
    新規登録
 ========================================= */
 
-async function signUp() {
+async function signUp(){
+    if(authBusy) return;
 
-const email =
-document.getElementById("email").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
-const password =
-document.getElementById("password").value;
+    if(!email || !password){
+        showMessage("authMessage","メールアドレスとパスワードを入力してください。","error");
+        return;
+    }
 
-if(!email || !password) {
-showMessage("authMessage","メールアドレスとパスワードを入力してください。","error");
-return;
+    if(password.length < 6){
+        showMessage("authMessage","パスワードは6文字以上にしてください。","error");
+        return;
+    }
+
+    setAuthBusy(true);
+    showMessage("authMessage","登録しています...");
+
+    try{
+        const redirectURL = window.location.origin + window.location.pathname;
+
+        const {data,error} = await supabase.auth.signUp({
+            email,
+            password,
+            options:{
+                emailRedirectTo:redirectURL
+            }
+        });
+
+        if(error) throw error;
+
+        if(data.session){
+            currentUser = data.session.user;
+            showApp();
+            showMessage("authMessage","新規登録が完了しました。","success");
+        }else{
+            showMessage(
+                "authMessage",
+                "確認メールを送信しました。メール内のリンクから認証してください。",
+                "success"
+            );
+        }
+    }catch(error){
+        console.error(error);
+        showMessage("authMessage","登録失敗："+error.message,"error");
+    }finally{
+        setAuthBusy(false);
+    }
 }
-
-if(password.length<6) {
-showMessage("authMessage","パスワードは6文字以上にしてください。","error");
-return;
-}
-
-showMessage("authMessage","登録しています...");
-
-const redirectURL =
-window.location.origin+window.location.pathname;
-
-const {data,error} = await supabase.auth.signUp({
-email,
-password,
-options:{
-emailRedirectTo:redirectURL
-}
-});
-
-if(error) {
-showMessage("authMessage",error.message,"error");
-return;
-}
-
-if(data.session) {
-
-currentUser = data.session.user;
-showApp();
-
-showMessage("authMessage","新規登録が完了しました。","success");
-
-} else {
-
-showMessage(
-"authMessage",
-"確認メールを送信しました。メール内のリンクから認証してください。",
-"success"
-);
-
-}
-
-}
-
 
 /* =========================================
    ログイン
 ========================================= */
 
-async function signIn() {
+async function signIn(){
+    if(authBusy) return;
 
-const email =
-document.getElementById("email").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
-const password =
-document.getElementById("password").value;
+    if(!email || !password){
+        showMessage("authMessage","メールアドレスとパスワードを入力してください。","error");
+        return;
+    }
 
-if(!email || !password) {
-showMessage("authMessage","メールアドレスとパスワードを入力してください。","error");
-return;
+    setAuthBusy(true);
+    showMessage("authMessage","ログインしています...");
+
+    try{
+        const {data,error} = await supabase.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if(error) throw error;
+
+        currentUser = data.user;
+        showApp();
+        showMessage("authMessage","ログインしました。","success");
+    }catch(error){
+        console.error(error);
+        showMessage("authMessage","ログイン失敗："+error.message,"error");
+    }finally{
+        setAuthBusy(false);
+    }
 }
-
-showMessage("authMessage","ログインしています...");
-
-const {data,error} = await supabase.auth.signInWithPassword({
-email,
-password
-});
-
-if(error) {
-showMessage("authMessage",error.message,"error");
-return;
-}
-
-currentUser = data.user;
-
-showApp();
-
-showMessage("authMessage","ログインしました。","success");
-
-}
-
 
 /* =========================================
    ログアウト
 ========================================= */
 
-async function signOut() {
+async function signOut(){
+    if(!currentUser) return;
 
-const {error} = await supabase.auth.signOut();
+    if(!confirm("ログアウトしますか？")) return;
 
-if(error) {
-alert("ログアウトできませんでした："+error.message);
-return;
+    const {error} = await supabase.auth.signOut();
+
+    if(error){
+        alert("ログアウトできませんでした："+error.message);
+        return;
+    }
+
+    currentUser = null;
+    currentSavedId = null;
+    showLogin();
 }
-
-currentUser = null;
-currentSavedId = null;
-
-showLogin();
-
-}
-
 
 /* =========================================
    ログイン必須チェック
 ========================================= */
 
-function requireLogin() {
-
-if(!currentUser) {
-showLogin();
-return false;
+function requireLogin(){
+    if(!authReady || !currentUser){
+        showLogin();
+        return false;
+    }
+    return true;
 }
-
-return true;
-
-}
-
 
 /* =========================================
    データ入力
 ========================================= */
 
-function parseValues(text) {
+function parseValues(text){
+    const tokens = text.trim()
+        .split(/[\s,、，]+/)
+        .filter(v=>v!=="");
 
-const tokens = text.trim()
-.split(/[\s,、，]+/)
-.filter(v=>v!=="");
+    if(!tokens.length) return [];
 
-if(!tokens.length) return [];
-
-return tokens.map(Number).filter(Number.isFinite);
-
+    return tokens.map(Number).filter(Number.isFinite);
 }
 
-function addGroup(name,values) {
+function addGroup(name,values){
+    groups.push({
+        id:"g"+Date.now()+Math.random(),
+        name,
+        values
+    });
 
-groups.push({
-id:"g"+Date.now()+Math.random(),
-name,
-values
-});
-
-renderGroups();
-
+    renderGroups();
 }
 
-function addEmptyGroup() {
-addGroup("新しいグループ",[]);
+function addEmptyGroup(){
+    addGroup("新しいグループ",[]);
 }
 
-function renderGroups() {
+function renderGroups(){
+    const area = document.getElementById("groups");
+    area.innerHTML = "";
 
-const area = document.getElementById("groups");
-area.innerHTML = "";
+    groups.forEach((group,index)=>{
+        const card = document.createElement("div");
+        card.className = "group-card";
 
-groups.forEach((group,index)=>{
+        const heading = document.createElement("h3");
+        heading.textContent = "グループ "+(index+1);
+        card.appendChild(heading);
 
-const card = document.createElement("div");
-card.className = "group-card";
+        const nameLabel = document.createElement("label");
+        nameLabel.textContent = "グループ名";
+        card.appendChild(nameLabel);
 
-const heading = document.createElement("h3");
-heading.textContent = "グループ "+(index+1);
-card.appendChild(heading);
+        const nameInput = document.createElement("input");
+        nameInput.value = group.name;
 
-const nameLabel = document.createElement("label");
-nameLabel.textContent = "グループ名";
-card.appendChild(nameLabel);
+        nameInput.addEventListener("input",()=>{
+            group.name = nameInput.value;
+        });
 
-const nameInput = document.createElement("input");
-nameInput.value = group.name;
+        card.appendChild(nameInput);
 
-nameInput.addEventListener("input",()=>{
-group.name = nameInput.value;
-});
+        const dataLabel = document.createElement("label");
+        dataLabel.textContent = "データ（数値）";
+        card.appendChild(dataLabel);
 
-card.appendChild(nameInput);
+        const dataInput = document.createElement("textarea");
+        dataInput.placeholder = "例：120 130 140 150";
+        dataInput.value = group.values.join("\n");
 
-const dataLabel = document.createElement("label");
-dataLabel.textContent = "データ（数値）";
-card.appendChild(dataLabel);
+        dataInput.addEventListener("input",()=>{
+            group.values = parseValues(dataInput.value);
+        });
 
-const dataInput = document.createElement("textarea");
-dataInput.placeholder = "例：120 130 140 150";
-dataInput.value = group.values.join("\n");
+        card.appendChild(dataInput);
 
-dataInput.addEventListener("input",()=>{
-group.values = parseValues(dataInput.value);
-});
+        const del = document.createElement("button");
+        del.className = "danger";
+        del.textContent = "このグループを削除";
 
-card.appendChild(dataInput);
+        del.addEventListener("click",()=>{
+            groups = groups.filter(g=>g.id!==group.id);
+            renderGroups();
+            draw();
+        });
 
-const del = document.createElement("button");
-del.className = "danger";
-del.textContent = "このグループを削除";
-
-del.addEventListener("click",()=>{
-groups = groups.filter(g=>g.id!==group.id);
-renderGroups();
-draw();
-});
-
-card.appendChild(del);
-area.appendChild(card);
-
-});
-
+        card.appendChild(del);
+        area.appendChild(card);
+    });
 }
 
-function syncInputs() {
+function syncInputs(){
+    const cards = document.querySelectorAll("#groups .group-card");
 
-const cards =
-document.querySelectorAll("#groups .group-card");
+    cards.forEach((card,i)=>{
+        if(!groups[i]) return;
 
-cards.forEach((card,i)=>{
-
-if(!groups[i]) return;
-
-groups[i].values =
-parseValues(card.querySelector("textarea").value);
-
-groups[i].name =
-card.querySelector("input").value;
-
-});
-
+        groups[i].values = parseValues(card.querySelector("textarea").value);
+        groups[i].name = card.querySelector("input").value;
+    });
 }
 
-function getCurrentData() {
+function getCurrentData(){
+    syncInputs();
 
-syncInputs();
-
-return {
-title:document.getElementById("title").value,
-unit:document.getElementById("unit").value,
-chartType:document.getElementById("chartType").value,
-boxAxis:document.getElementById("boxAxis").value,
-groups:groups.map(g=>({
-name:g.name,
-values:[...g.values]
-}))
-};
-
+    return {
+        title:document.getElementById("title").value,
+        unit:document.getElementById("unit").value,
+        chartType:document.getElementById("chartType").value,
+        boxAxis:document.getElementById("boxAxis").value,
+        groups:groups.map(g=>({
+            name:g.name,
+            values:[...g.values]
+        }))
+    };
 }
 
-function setData(data) {
+function setData(data){
+    if(!data || !Array.isArray(data.groups)){
+        throw new Error("データの形式が正しくありません。");
+    }
 
-if(!data || !Array.isArray(data.groups)) {
-throw new Error("データの形式が正しくありません。");
+    groups = [];
+
+    data.groups.forEach(g=>{
+        if(!g || !Array.isArray(g.values)){
+            throw new Error("グループのデータ形式が正しくありません。");
+        }
+
+        const vals = g.values.map(Number);
+
+        if(vals.some(v=>!Number.isFinite(v))){
+            throw new Error("数値以外のデータが含まれています。");
+        }
+
+        groups.push({
+            id:"g"+Date.now()+Math.random(),
+            name:g.name || "グループ",
+            values:vals
+        });
+    });
+
+    document.getElementById("title").value = data.title || "グループ比較";
+    document.getElementById("unit").value = data.unit || "値";
+    document.getElementById("chartType").value = data.chartType || "box";
+    document.getElementById("boxAxis").value = data.boxAxis || "auto";
+
+    renderGroups();
+    draw();
 }
-
-groups = [];
-
-data.groups.forEach(g=>{
-
-if(!g || !Array.isArray(g.values)) {
-throw new Error("グループのデータ形式が正しくありません。");
-}
-
-const vals = g.values.map(Number);
-
-if(vals.some(v=>!Number.isFinite(v))) {
-throw new Error("数値以外のデータが含まれています。");
-}
-
-groups.push({
-id:"g"+Date.now()+Math.random(),
-name:g.name || "グループ",
-values:vals
-});
-
-});
-
-document.getElementById("title").value =
-data.title || "グループ比較";
-
-document.getElementById("unit").value =
-data.unit || "値";
-
-document.getElementById("chartType").value =
-data.chartType || "box";
-
-document.getElementById("boxAxis").value =
-data.boxAxis || "auto";
-
-renderGroups();
-draw();
-
-}
-
 
 /* =========================================
    授業用5桁コード
 ========================================= */
 
-async function loadCode() {
+async function loadCode(){
+    if(!requireLogin()) return;
 
-if(!requireLogin()) return;
+    const code = document.getElementById("lessonCode").value.trim();
 
-const code =
-document.getElementById("lessonCode").value.trim();
+    if(!/^\d{5}$/.test(code)){
+        showMessage("codeMessage","5桁の数字を入力してください。","error");
+        return;
+    }
 
-if(!/^\d{5}$/.test(code)) {
-showMessage("codeMessage","5桁の数字を入力してください。","error");
-return;
+    showMessage("codeMessage","データを読み込んでいます...");
+
+    try{
+        const url = new URL("datasets.json",window.location.href);
+        url.searchParams.set("v",Date.now());
+
+        const response = await fetch(url.toString(),{cache:"no-store"});
+
+        if(!response.ok){
+            throw new Error("datasets.jsonを取得できません。");
+        }
+
+        const db = await response.json();
+
+        if(!Object.prototype.hasOwnProperty.call(db,code)){
+            throw new Error("指定されたコードのデータが見つかりません。");
+        }
+
+        setData(db[code]);
+        currentSavedId = null;
+
+        document.getElementById("saveTitle").value = db[code].title || "";
+
+        showMessage("codeMessage","データを読み込みました。","success");
+    }catch(error){
+        console.error(error);
+        showMessage("codeMessage","読み込み失敗："+error.message,"error");
+    }
 }
-
-showMessage("codeMessage","データを読み込んでいます...");
-
-try {
-
-const url = new URL("datasets.json",window.location.href);
-url.searchParams.set("v",Date.now());
-
-const response = await fetch(url.toString(),{
-cache:"no-store"
-});
-
-if(!response.ok) {
-throw new Error("datasets.jsonを取得できません。");
-}
-
-const db = await response.json();
-
-if(!Object.prototype.hasOwnProperty.call(db,code)) {
-throw new Error("指定されたコードのデータが見つかりません。");
-}
-
-setData(db[code]);
-
-currentSavedId = null;
-
-document.getElementById("saveTitle").value =
-db[code].title || "";
-
-showMessage("codeMessage","データを読み込みました。","success");
-
-} catch(error) {
-
-console.error(error);
-showMessage("codeMessage","読み込み失敗："+error.message,"error");
-
-}
-
-}
-
 
 /* =========================================
    保存用データ
 ========================================= */
 
-function makeSavePayload() {
+function makeSavePayload(){
+    const data = getCurrentData();
 
-const data = getCurrentData();
+    return {
+        title:document.getElementById("saveTitle").value.trim()
+            || data.title
+            || "名称未設定",
 
-return {
-title:
-document.getElementById("saveTitle").value.trim()
-|| data.title
-|| "名称未設定",
+        unit:data.unit,
 
-unit:data.unit,
+        settings:{
+            chartType:data.chartType,
+            boxAxis:data.boxAxis
+        },
 
-settings:{
-chartType:data.chartType,
-boxAxis:data.boxAxis
-},
-
-groups:data.groups,
-
-updated_at:new Date().toISOString()
-};
-
+        groups:data.groups,
+        updated_at:new Date().toISOString()
+    };
 }
-
 
 /* =========================================
    自分のデータを保存・更新
 ========================================= */
 
-async function saveCurrent() {
+async function saveCurrent(){
+    if(!requireLogin()) return null;
 
-if(!requireLogin()) return null;
+    const payload = makeSavePayload();
 
-const payload = makeSavePayload();
+    showMessage("saveMessage","保存しています...");
 
-showMessage("saveMessage","保存しています...");
+    try{
+        if(currentSavedId){
+            const {data,error} = await supabase
+                .from("stat_datasets")
+                .update(payload)
+                .eq("id",currentSavedId)
+                .select("id")
+                .maybeSingle();
 
-try {
+            if(error) throw error;
+            if(!data) throw new Error("更新対象が見つかりません。保存データ一覧を更新してください。");
 
-if(currentSavedId) {
+            showMessage("saveMessage","データを更新しました。","success");
+        }else{
+            const {data,error} = await supabase
+                .from("stat_datasets")
+                .insert({
+                    ...payload,
+                    owner_id:currentUser.id,
+                    is_shared:false,
+                    share_code:null
+                })
+                .select()
+                .single();
 
-const {error} = await supabase
-.from("stat_datasets")
-.update(payload)
-.eq("id",currentSavedId);
+            if(error) throw error;
 
-if(error) throw error;
+            currentSavedId = data.id;
+            showMessage("saveMessage","データを保存しました。","success");
+        }
 
-showMessage("saveMessage","データを更新しました。","success");
-
-} else {
-
-const {data,error} = await supabase
-.from("stat_datasets")
-.insert({
-...payload,
-owner_id:currentUser.id,
-is_shared:false,
-share_code:null
-})
-.select()
-.single();
-
-if(error) throw error;
-
-currentSavedId = data.id;
-
-showMessage("saveMessage","データを保存しました。","success");
-
+        await loadSavedList();
+        return currentSavedId;
+    }catch(error){
+        console.error(error);
+        showMessage("saveMessage","保存失敗："+error.message,"error");
+        return null;
+    }
 }
-
-await loadSavedList();
-
-return currentSavedId;
-
-} catch(error) {
-
-console.error(error);
-showMessage("saveMessage","保存失敗："+error.message,"error");
-
-return null;
-
-}
-
-}
-
 
 /* =========================================
    保存データ一覧
 ========================================= */
 
-async function loadSavedList() {
+async function loadSavedList(){
+    if(!requireLogin()) return;
 
-if(!requireLogin()) return;
+    const area = document.getElementById("savedList");
+    area.innerHTML = "<p>読み込み中...</p>";
 
-const area = document.getElementById("savedList");
-area.innerHTML = "<p>読み込み中...</p>";
+    try{
+        const {data,error} = await supabase
+            .from("stat_datasets")
+            .select("*")
+            .order("updated_at",{ascending:false});
 
-const {data,error} = await supabase
-.from("stat_datasets")
-.select("*")
-.order("updated_at",{ascending:false});
+        if(error) throw error;
 
-if(error) {
+        area.innerHTML = "";
 
-console.error(error);
-area.textContent = "保存データを取得できません："+error.message;
-return;
+        if(!data.length){
+            area.innerHTML = '<p class="small">保存されたデータはまだありません。</p>';
+            return;
+        }
 
+        data.forEach(item=>{
+            const card = document.createElement("div");
+            card.className = "saved-item";
+
+            const name = document.createElement("strong");
+            name.textContent = item.title;
+            card.appendChild(name);
+
+            const date = document.createElement("p");
+            date.className = "small";
+            date.textContent = "更新日時："+new Date(item.updated_at).toLocaleString("ja-JP");
+            card.appendChild(date);
+
+            const status = document.createElement("p");
+            status.className = "small";
+            status.textContent = item.is_shared ? "共有中："+item.share_code : "非公開";
+            card.appendChild(status);
+
+            const load = document.createElement("button");
+            load.textContent = "読み込む";
+            load.addEventListener("click",()=>loadOwnData(item));
+            card.appendChild(load);
+
+            if(item.is_shared){
+                const stop = document.createElement("button");
+                stop.className = "secondary";
+                stop.textContent = "共有を停止";
+                stop.addEventListener("click",()=>stopSharing(item));
+                card.appendChild(stop);
+            }
+
+            const del = document.createElement("button");
+            del.className = "danger";
+            del.textContent = "削除";
+            del.addEventListener("click",()=>deleteSavedData(item));
+            card.appendChild(del);
+
+            area.appendChild(card);
+        });
+    }catch(error){
+        console.error(error);
+        area.textContent = "保存データを取得できません："+error.message;
+    }
 }
 
-area.innerHTML = "";
+function loadOwnData(item){
+    if(!requireLogin()) return;
 
-if(!data.length) {
-area.innerHTML =
-'<p class="small">保存されたデータはまだありません。</p>';
-return;
+    const settings = item.settings || {};
+
+    setData({
+        title:item.title,
+        unit:item.unit,
+        chartType:settings.chartType || "box",
+        boxAxis:settings.boxAxis || "auto",
+        groups:item.groups
+    });
+
+    currentSavedId = item.id;
+    document.getElementById("saveTitle").value = item.title;
+
+    showMessage("saveMessage","保存データを読み込みました。","success");
 }
-
-data.forEach(item=>{
-
-const card = document.createElement("div");
-card.className = "saved-item";
-
-const name = document.createElement("strong");
-name.textContent = item.title;
-card.appendChild(name);
-
-const date = document.createElement("p");
-date.className = "small";
-date.textContent =
-"更新日時："+new Date(item.updated_at).toLocaleString("ja-JP");
-card.appendChild(date);
-
-const status = document.createElement("p");
-status.className = "small";
-status.textContent =
-item.is_shared ? "共有中："+item.share_code : "非公開";
-card.appendChild(status);
-
-const load = document.createElement("button");
-load.textContent = "読み込む";
-
-load.addEventListener("click",()=>{
-loadOwnData(item);
-});
-
-card.appendChild(load);
-
-if(item.is_shared) {
-
-const stop = document.createElement("button");
-stop.className = "secondary";
-stop.textContent = "共有を停止";
-
-stop.addEventListener("click",()=>{
-stopSharing(item);
-});
-
-card.appendChild(stop);
-
-}
-
-const del = document.createElement("button");
-del.className = "danger";
-del.textContent = "削除";
-
-del.addEventListener("click",()=>{
-deleteSavedData(item);
-});
-
-card.appendChild(del);
-
-area.appendChild(card);
-
-});
-
-}
-
-function loadOwnData(item) {
-
-if(!requireLogin()) return;
-
-const settings = item.settings || {};
-
-setData({
-title:item.title,
-unit:item.unit,
-chartType:settings.chartType || "box",
-boxAxis:settings.boxAxis || "auto",
-groups:item.groups
-});
-
-currentSavedId = item.id;
-
-document.getElementById("saveTitle").value = item.title;
-
-showMessage("saveMessage","保存データを読み込みました。","success");
-
-}
-
 
 /* =========================================
    共有コード生成
 ========================================= */
 
-function generateShareCode() {
+function generateShareCode(){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const random = new Uint8Array(5);
+    crypto.getRandomValues(random);
 
-const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
 
-const random = new Uint8Array(5);
-crypto.getRandomValues(random);
+    for(let i=0;i<5;i++){
+        code += chars[random[i]%chars.length];
+    }
 
-let code = "";
-
-for(let i=0;i<5;i++) {
-code += chars[random[i]%chars.length];
+    return code;
 }
-
-return code;
-
-}
-
 
 /* =========================================
    データ共有
 ========================================= */
 
-async function publishCurrent() {
+async function publishCurrent(){
+    if(!requireLogin()) return;
 
-if(!requireLogin()) return;
+    let id = currentSavedId;
 
-let id = currentSavedId;
+    if(!id){
+        id = await saveCurrent();
+    }
 
-if(!id) {
-id = await saveCurrent();
+    if(!id) return;
+
+    showMessage("shareMessage","共有コードを作成しています...");
+
+    for(let attempt=0;attempt<10;attempt++){
+        const code = generateShareCode();
+
+        const {error} = await supabase
+            .from("stat_datasets")
+            .update({
+                share_code:code,
+                is_shared:true,
+                updated_at:new Date().toISOString()
+            })
+            .eq("id",id);
+
+        if(!error){
+            await loadSavedList();
+
+            const area = document.getElementById("shareResult");
+            area.innerHTML = "";
+
+            const result = document.createElement("div");
+            result.className = "note";
+
+            const heading = document.createElement("strong");
+            heading.textContent = "共有が完了しました！";
+            result.appendChild(heading);
+
+            const codeArea = document.createElement("div");
+            codeArea.className = "share-code";
+            codeArea.textContent = code;
+            result.appendChild(codeArea);
+
+            const copy = document.createElement("button");
+            copy.textContent = "コードをコピー";
+
+            copy.addEventListener("click",async()=>{
+                try{
+                    await navigator.clipboard.writeText(code);
+                    showMessage("shareMessage","コードをコピーしました。","success");
+                }catch(e){
+                    showMessage("shareMessage","コピーできませんでした。コードを手動で控えてください。","error");
+                }
+            });
+
+            result.appendChild(copy);
+
+            const explanation = document.createElement("p");
+            explanation.textContent = "このコードを共有相手に伝えてください。相手は閲覧のみ可能です。";
+            result.appendChild(explanation);
+
+            area.appendChild(result);
+            showMessage("shareMessage","共有コードを発行しました。","success");
+            return;
+        }
+
+        if(error.code!=="23505"){
+            console.error(error);
+            showMessage("shareMessage","共有失敗："+error.message,"error");
+            return;
+        }
+    }
+
+    showMessage("shareMessage","コードの発行に失敗しました。もう一度お試しください。","error");
 }
-
-if(!id) return;
-
-showMessage("shareMessage","共有コードを作成しています...");
-
-for(let attempt=0;attempt<10;attempt++) {
-
-const code = generateShareCode();
-
-const {error} = await supabase
-.from("stat_datasets")
-.update({
-share_code:code,
-is_shared:true,
-updated_at:new Date().toISOString()
-})
-.eq("id",id);
-
-if(!error) {
-
-await loadSavedList();
-
-const area = document.getElementById("shareResult");
-area.innerHTML = "";
-
-const result = document.createElement("div");
-result.className = "note";
-
-const heading = document.createElement("strong");
-heading.textContent = "共有が完了しました！";
-result.appendChild(heading);
-
-const codeArea = document.createElement("div");
-codeArea.className = "share-code";
-codeArea.textContent = code;
-result.appendChild(codeArea);
-
-const copy = document.createElement("button");
-copy.textContent = "コードをコピー";
-
-copy.addEventListener("click",async()=>{
-
-try {
-
-await navigator.clipboard.writeText(code);
-showMessage("shareMessage","コードをコピーしました。","success");
-
-} catch(e) {
-
-showMessage("shareMessage","コピーできませんでした。コードを手動で控えてください。","error");
-
-}
-
-});
-
-result.appendChild(copy);
-
-const explanation = document.createElement("p");
-explanation.textContent =
-"このコードを共有相手に伝えてください。相手は閲覧のみ可能です。";
-
-result.appendChild(explanation);
-area.appendChild(result);
-
-showMessage("shareMessage","共有コードを発行しました。","success");
-
-return;
-
-}
-
-if(error.code!=="23505") {
-console.error(error);
-showMessage("shareMessage","共有失敗："+error.message,"error");
-return;
-}
-
-}
-
-showMessage("shareMessage","コードの発行に失敗しました。もう一度お試しください。","error");
-
-}
-
 
 /* =========================================
    共有停止
 ========================================= */
 
-async function stopSharing(item) {
+async function stopSharing(item){
+    if(!requireLogin()) return;
+    if(!confirm("このデータの共有を停止しますか？")) return;
 
-if(!requireLogin()) return;
+    const {error} = await supabase
+        .from("stat_datasets")
+        .update({
+            is_shared:false,
+            share_code:null,
+            updated_at:new Date().toISOString()
+        })
+        .eq("id",item.id);
 
-if(!confirm("このデータの共有を停止しますか？")) return;
+    if(error){
+        alert("共有停止に失敗しました："+error.message);
+        return;
+    }
 
-const {error} = await supabase
-.from("stat_datasets")
-.update({
-is_shared:false,
-share_code:null,
-updated_at:new Date().toISOString()
-})
-.eq("id",item.id);
-
-if(error) {
-alert("共有停止に失敗しました："+error.message);
-return;
+    document.getElementById("shareResult").innerHTML = "";
+    showMessage("shareMessage","共有を停止しました。","success");
+    loadSavedList();
 }
-
-document.getElementById("shareResult").innerHTML = "";
-
-showMessage("shareMessage","共有を停止しました。","success");
-
-loadSavedList();
-
-}
-
 
 /* =========================================
    保存データ削除
 ========================================= */
 
-async function deleteSavedData(item) {
+async function deleteSavedData(item){
+    if(!requireLogin()) return;
+    if(!confirm("「"+item.title+"」を削除しますか？")) return;
 
-if(!requireLogin()) return;
+    const {error} = await supabase
+        .from("stat_datasets")
+        .delete()
+        .eq("id",item.id);
 
-if(!confirm("「"+item.title+"」を削除しますか？")) return;
+    if(error){
+        alert("削除に失敗しました："+error.message);
+        return;
+    }
 
-const {error} = await supabase
-.from("stat_datasets")
-.delete()
-.eq("id",item.id);
+    if(currentSavedId===item.id){
+        currentSavedId = null;
+    }
 
-if(error) {
-alert("削除に失敗しました："+error.message);
-return;
+    showMessage("saveMessage","データを削除しました。","success");
+    loadSavedList();
 }
-
-if(currentSavedId===item.id) {
-currentSavedId = null;
-}
-
-showMessage("saveMessage","データを削除しました。","success");
-
-loadSavedList();
-
-}
-
 
 /* =========================================
    共有コード読み込み
 ========================================= */
 
-async function loadSharedCode() {
+async function loadSharedCode(){
+    if(!requireLogin()) return;
 
-if(!requireLogin()) return;
+    const code = document.getElementById("shareCodeInput")
+        .value.trim().toUpperCase();
 
-const code =
-document.getElementById("shareCodeInput")
-.value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{5}$/.test(code)){
+        showMessage("shareLoadMessage","5文字の英数字コードを入力してください。","error");
+        return;
+    }
 
-if(!/^[A-Z0-9]{5}$/.test(code)) {
-showMessage("shareLoadMessage","5文字の英数字コードを入力してください。","error");
-return;
+    showMessage("shareLoadMessage","共有データを検索しています...");
+
+    try{
+        const {data,error} = await supabase.rpc(
+            "get_shared_dataset",
+            {p_code:code}
+        );
+
+        if(error) throw error;
+
+        if(!data){
+            throw new Error("共有データが見つかりません。コードを確認してください。");
+        }
+
+        const settings = data.settings || {};
+
+        setData({
+            title:data.title,
+            unit:data.unit,
+            chartType:settings.chartType || "box",
+            boxAxis:settings.boxAxis || "auto",
+            groups:data.groups
+        });
+
+        /* 共有データを他人の保存データとして上書きしない */
+        currentSavedId = null;
+
+        document.getElementById("saveTitle").value = data.title || "";
+
+        showMessage(
+            "shareLoadMessage",
+            "共有データを読み込みました。閲覧専用です。自分のデータとして保存する場合は、保存ボタンを使用してください。",
+            "success"
+        );
+    }catch(error){
+        console.error(error);
+        showMessage("shareLoadMessage","読み込み失敗："+error.message,"error");
+    }
 }
-
-showMessage("shareLoadMessage","共有データを検索しています...");
-
-try {
-
-const {data,error} = await supabase.rpc(
-"get_shared_dataset",
-{p_code:code}
-);
-
-if(error) throw error;
-
-if(!data) {
-throw new Error("共有データが見つかりません。コードを確認してください。");
-}
-
-const settings = data.settings || {};
-
-setData({
-title:data.title,
-unit:data.unit,
-chartType:settings.chartType || "box",
-boxAxis:settings.boxAxis || "auto",
-groups:data.groups
-});
-
-/* 他人のデータを本人の保存データとして扱わない */
-currentSavedId = null;
-
-document.getElementById("saveTitle").value =
-data.title || "";
-
-showMessage(
-"shareLoadMessage",
-"共有データを読み込みました。閲覧専用です。自分のデータとして保存する場合は、保存ボタンを使用してください。",
-"success"
-);
-
-} catch(error) {
-
-console.error(error);
-
-showMessage(
-"shareLoadMessage",
-"読み込み失敗："+error.message,
-"error"
-);
-
-}
-
-}
-
 
 /* =========================================
    統計量
 ========================================= */
 
-function quantile(sorted,p) {
+function quantile(sorted,p){
+    if(!sorted.length) return NaN;
 
-if(!sorted.length) return NaN;
+    const index = (sorted.length-1)*p;
+    const lo = Math.floor(index);
+    const hi = Math.ceil(index);
 
-const index = (sorted.length-1)*p;
-const lo = Math.floor(index);
-const hi = Math.ceil(index);
-
-return sorted[lo]+
-(sorted[hi]-sorted[lo])*(index-lo);
-
+    return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo);
 }
 
-function getStats(values) {
+function getStats(values){
+    const sorted = [...values].sort((a,b)=>a-b);
 
-const sorted = [...values].sort((a,b)=>a-b);
+    if(!sorted.length) return null;
 
-if(!sorted.length) return null;
-
-return {
-n:sorted.length,
-min:sorted[0],
-q1:quantile(sorted,.25),
-median:quantile(sorted,.5),
-q3:quantile(sorted,.75),
-max:sorted[sorted.length-1],
-mean:sorted.reduce((a,b)=>a+b,0)/sorted.length
-};
-
+    return {
+        n:sorted.length,
+        min:sorted[0],
+        q1:quantile(sorted,.25),
+        median:quantile(sorted,.5),
+        q3:quantile(sorted,.75),
+        max:sorted[sorted.length-1],
+        mean:sorted.reduce((a,b)=>a+b,0)/sorted.length
+    };
 }
 
-function updateStatistics() {
+function updateStatistics(){
+    const tbody = document.getElementById("statistics");
+    tbody.innerHTML = "";
 
-const tbody = document.getElementById("statistics");
-tbody.innerHTML = "";
+    groups.forEach(g=>{
+        const s = getStats(g.values);
+        if(!s) return;
 
-groups.forEach(g=>{
+        const tr = document.createElement("tr");
 
-const s = getStats(g.values);
-if(!s) return;
+        [
+            g.name,
+            s.n,
+            s.min,
+            s.q1.toFixed(2),
+            s.median.toFixed(2),
+            s.q3.toFixed(2),
+            s.max,
+            s.mean.toFixed(2)
+        ].forEach(v=>{
+            const td = document.createElement("td");
+            td.textContent = v;
+            tr.appendChild(td);
+        });
 
-const tr = document.createElement("tr");
-
-[
-g.name,
-s.n,
-s.min,
-s.q1.toFixed(2),
-s.median.toFixed(2),
-s.q3.toFixed(2),
-s.max,
-s.mean.toFixed(2)
-].forEach(v=>{
-
-const td = document.createElement("td");
-td.textContent = v;
-tr.appendChild(td);
-
-});
-
-tbody.appendChild(tr);
-
-});
-
+        tbody.appendChild(tr);
+    });
 }
-
 
 /* =========================================
    グラフ共通処理
 ========================================= */
 
-function paddedRange(values) {
+function paddedRange(values){
+    let min = Math.min(...values);
+    let max = Math.max(...values);
 
-let min = Math.min(...values);
-let max = Math.max(...values);
+    if(min===max){
+        const d = Math.abs(min)*.05 || 1;
+        min-=d;
+        max+=d;
+    }
 
-if(min===max) {
-const d = Math.abs(min)*.05 || 1;
-min-=d;
-max+=d;
+    const pad = (max-min)*.08;
+    return [min-pad,max+pad];
 }
 
-const pad = (max-min)*.08;
+function niceStep(rawStep){
+    if(!Number.isFinite(rawStep)||rawStep<=0) return 1;
 
-return [min-pad,max+pad];
+    const power = Math.pow(10,Math.floor(Math.log10(rawStep)));
+    const fraction = rawStep/power;
 
+    let niceFraction;
+
+    if(fraction<=1) niceFraction=1;
+    else if(fraction<=2) niceFraction=2;
+    else if(fraction<=5) niceFraction=5;
+    else niceFraction=10;
+
+    return niceFraction*power;
 }
 
-function niceStep(rawStep) {
+function sharedBins(allValues){
+    let min = Math.min(...allValues);
+    let max = Math.max(...allValues);
 
-if(!Number.isFinite(rawStep)||rawStep<=0) return 1;
+    if(min===max){
+        min-=.5;
+        max+=.5;
+    }
 
-const power = Math.pow(10,Math.floor(Math.log10(rawStep)));
-const fraction = rawStep/power;
+    const targetCount = Math.min(
+        10,
+        Math.max(5,Math.ceil(Math.sqrt(allValues.length)))
+    );
 
-let niceFraction;
+    const step = niceStep((max-min)/targetCount);
+    const start = Math.floor(min/step)*step;
+    const end = Math.ceil(max/step)*step;
+    const count = Math.max(1,Math.round((end-start)/step));
 
-if(fraction<=1) niceFraction=1;
-else if(fraction<=2) niceFraction=2;
-else if(fraction<=5) niceFraction=5;
-else niceFraction=10;
-
-return niceFraction*power;
-
+    return {
+        start,
+        size:step,
+        count,
+        end:start+count*step
+    };
 }
 
-function sharedBins(allValues) {
+function histogramCounts(values,bins){
+    const counts = Array(bins.count).fill(0);
 
-let min = Math.min(...allValues);
-let max = Math.max(...allValues);
+    values.forEach(v=>{
+        let i = Math.floor((v-bins.start)/bins.size);
 
-if(min===max) {
-min-=.5;
-max+=.5;
+        if(i===bins.count) i--;
+        if(i>=0 && i<bins.count) counts[i]++;
+    });
+
+    return counts;
 }
 
-const targetCount = Math.min(
-10,
-Math.max(5,Math.ceil(Math.sqrt(allValues.length)))
-);
+function axisNumberFormat(step){
+    if(step>=1) return ",~g";
 
-const step = niceStep((max-min)/targetCount);
+    const decimalPlaces = Math.min(
+        6,
+        Math.max(1,Math.ceil(-Math.log10(step))+1)
+    );
 
-const start = Math.floor(min/step)*step;
-const end = Math.ceil(max/step)*step;
-
-const count = Math.max(1,Math.round((end-start)/step));
-
-return {
-start,
-size:step,
-count,
-end:start+count*step
-};
-
+    return ",."+decimalPlaces+"~f";
 }
-
-function histogramCounts(values,bins) {
-
-const counts = Array(bins.count).fill(0);
-
-values.forEach(v=>{
-
-let i = Math.floor((v-bins.start)/bins.size);
-
-if(i===bins.count) i--;
-
-if(i>=0 && i<bins.count) counts[i]++;
-
-});
-
-return counts;
-
-}
-
-function axisNumberFormat(step) {
-
-if(step>=1) return ",~g";
-
-const decimalPlaces = Math.min(
-6,
-Math.max(1,Math.ceil(-Math.log10(step))+1)
-);
-
-return ",."+decimalPlaces+"~f";
-
-}
-
 
 /* =========================================
    グラフ描画
 ========================================= */
 
-function draw() {
+function draw(){
+    syncInputs();
 
-syncInputs();
+    const valid = groups.filter(g=>g.values.length);
+    updateStatistics();
 
-const valid = groups.filter(g=>g.values.length);
+    const chart = document.getElementById("chart");
 
-updateStatistics();
+    if(!valid.length){
+        Plotly.purge(chart);
+        chart.textContent = "データを入力するか、コードで読み込んでください。";
+        return;
+    }
 
-const chart = document.getElementById("chart");
+    const type = document.getElementById("chartType").value;
+    const title = document.getElementById("title").value;
+    const unit = document.getElementById("unit").value;
 
-if(!valid.length) {
-Plotly.purge(chart);
-chart.textContent =
-"データを入力するか、コードで読み込んでください。";
-return;
+    const all = valid.flatMap(g=>g.values);
+    const traces = [];
+
+    if(type==="box"){
+        valid.forEach((g,i)=>{
+            traces.push({
+                y:g.values,
+                type:"box",
+                name:g.name,
+                boxpoints:"outliers",
+                marker:{color:colors[i%colors.length]},
+                line:{color:colors[i%colors.length]},
+                fillcolor:colors[i%colors.length],
+                opacity:.78
+            });
+        });
+
+    }else if(type==="hist"){
+        const bins = sharedBins(all);
+
+        valid.forEach((g,i)=>{
+            const counts = histogramCounts(g.values,bins);
+            const centers = counts.map((_,j)=>bins.start+(j+.5)*bins.size);
+            const barWidth = bins.size*.75/valid.length;
+
+            traces.push({
+                x:centers,
+                y:counts,
+                type:"bar",
+                name:g.name,
+                width:barWidth,
+                marker:{
+                    color:colors[i%colors.length],
+                    line:{color:"#263445",width:1}
+                }
+            });
+        });
+
+    }else if(type==="mean"){
+        traces.push({
+            x:valid.map(g=>g.name),
+            y:valid.map(g=>getStats(g.values).mean),
+            type:"bar",
+            name:"平均値",
+            marker:{
+                color:valid.map((g,i)=>colors[i%colors.length]),
+                line:{color:"#263445",width:1}
+            }
+        });
+
+    }else if(type==="frequency"){
+        const bins = sharedBins(all);
+
+        valid.forEach((g,i)=>{
+            const counts = histogramCounts(g.values,bins);
+            const centers = counts.map((_,j)=>bins.start+(j+.5)*bins.size);
+
+            traces.push({
+                x:centers,
+                y:counts,
+                type:"scatter",
+                mode:"lines+markers",
+                name:g.name,
+                line:{
+                    color:colors[i%colors.length],
+                    width:2.5,
+                    dash:lineStyles[i%lineStyles.length]
+                },
+                marker:{
+                    symbol:markerSymbols[i%markerSymbols.length],
+                    size:9,
+                    color:colors[i%colors.length],
+                    line:{color:"#ffffff",width:1}
+                }
+            });
+        });
+    }
+
+    const layout = {
+        title:{text:title},
+        margin:{t:65,r:25,b:75,l:65},
+        legend:{orientation:"h",y:-.25},
+        bargap:.18,
+        bargroupgap:.12,
+
+        xaxis:{
+            title:(type==="mean"?"グループ":unit),
+            zeroline:false,
+            automargin:true
+        },
+
+        yaxis:{
+            title:(type==="box"||type==="mean"?unit:"度数"),
+            rangemode:"tozero",
+            zeroline:false,
+            automargin:true
+        }
+    };
+
+    if(type==="box"){
+        const axisMode = document.getElementById("boxAxis").value;
+        const range = paddedRange(all);
+
+        if(axisMode==="zero"){
+            const min = Math.min(...all);
+            const max = Math.max(...all);
+
+            layout.yaxis.range = [
+                Math.min(0,min),
+                max+(max-Math.min(0,min))*.06 || 1
+            ];
+        }else{
+            layout.yaxis.range = range;
+        }
+
+        layout.yaxis.autorange = false;
+        layout.xaxis.title = "グループ";
+    }
+
+    if(type==="hist"||type==="frequency"){
+        const bins = sharedBins(all);
+
+        layout.xaxis.title = unit;
+        layout.yaxis.title = "度数";
+
+        if(type==="hist"){
+            layout.barmode = "group";
+            layout.xaxis.range = [bins.start,bins.end];
+            layout.xaxis.tickmode = "linear";
+            layout.xaxis.tick0 = bins.start;
+            layout.xaxis.dtick = bins.size;
+            layout.xaxis.tickformat = axisNumberFormat(bins.size);
+        }else{
+            layout.xaxis.range = [
+                bins.start-bins.size*.5,
+                bins.end-bins.size*.5
+            ];
+
+            layout.xaxis.tickmode = "linear";
+            layout.xaxis.tick0 = bins.start+bins.size*.5;
+            layout.xaxis.dtick = bins.size;
+            layout.xaxis.tickformat = axisNumberFormat(bins.size);
+        }
+    }
+
+    if(type==="mean"){
+        layout.xaxis.title = "グループ";
+    }
+
+    Plotly.newPlot(
+        chart,
+        traces,
+        layout,
+        {
+            responsive:true,
+            displaylogo:false
+        }
+    );
 }
-
-const type = document.getElementById("chartType").value;
-const title = document.getElementById("title").value;
-const unit = document.getElementById("unit").value;
-
-const all = valid.flatMap(g=>g.values);
-const traces = [];
-
-if(type==="box") {
-
-valid.forEach((g,i)=>{
-
-traces.push({
-y:g.values,
-type:"box",
-name:g.name,
-boxpoints:"outliers",
-marker:{color:colors[i%colors.length]},
-line:{color:colors[i%colors.length]},
-fillcolor:colors[i%colors.length],
-opacity:.78
-});
-
-});
-
-} else if(type==="hist") {
-
-const bins = sharedBins(all);
-
-valid.forEach((g,i)=>{
-
-const counts = histogramCounts(g.values,bins);
-
-const centers = counts.map((_,j)=>
-bins.start+(j+.5)*bins.size
-);
-
-const barWidth = bins.size*.75/valid.length;
-
-traces.push({
-x:centers,
-y:counts,
-type:"bar",
-name:g.name,
-width:barWidth,
-marker:{
-color:colors[i%colors.length],
-line:{color:"#263445",width:1}
-}
-});
-
-});
-
-} else if(type==="mean") {
-
-traces.push({
-x:valid.map(g=>g.name),
-y:valid.map(g=>getStats(g.values).mean),
-type:"bar",
-name:"平均値",
-marker:{
-color:valid.map((g,i)=>colors[i%colors.length]),
-line:{color:"#263445",width:1}
-}
-});
-
-} else if(type==="frequency") {
-
-const bins = sharedBins(all);
-
-valid.forEach((g,i)=>{
-
-const counts = histogramCounts(g.values,bins);
-
-const centers = counts.map((_,j)=>
-bins.start+(j+.5)*bins.size
-);
-
-traces.push({
-x:centers,
-y:counts,
-type:"scatter",
-mode:"lines+markers",
-name:g.name,
-line:{
-color:colors[i%colors.length],
-width:2.5,
-dash:lineStyles[i%lineStyles.length]
-},
-marker:{
-symbol:markerSymbols[i%markerSymbols.length],
-size:9,
-color:colors[i%colors.length],
-line:{color:"#ffffff",width:1}
-}
-});
-
-});
-
-}
-
-const layout = {
-
-title:{text:title},
-margin:{t:65,r:25,b:75,l:65},
-legend:{orientation:"h",y:-.25},
-bargap:.18,
-bargroupgap:.12,
-
-xaxis:{
-title:(type==="mean"?"グループ":unit),
-zeroline:false,
-automargin:true
-},
-
-yaxis:{
-title:(type==="box"||type==="mean"?unit:"度数"),
-rangemode:"tozero",
-zeroline:false,
-automargin:true
-}
-
-};
-
-if(type==="box") {
-
-const axisMode = document.getElementById("boxAxis").value;
-const range = paddedRange(all);
-
-if(axisMode==="zero") {
-
-const min = Math.min(...all);
-const max = Math.max(...all);
-
-layout.yaxis.range = [
-Math.min(0,min),
-max+(max-Math.min(0,min))*.06 || 1
-];
-
-} else {
-
-layout.yaxis.range = range;
-
-}
-
-layout.yaxis.autorange = false;
-layout.xaxis.title = "グループ";
-
-}
-
-if(type==="hist"||type==="frequency") {
-
-const bins = sharedBins(all);
-
-layout.xaxis.title = unit;
-layout.yaxis.title = "度数";
-
-if(type==="hist") {
-
-layout.barmode = "group";
-
-layout.xaxis.range = [bins.start,bins.end];
-layout.xaxis.tickmode = "linear";
-layout.xaxis.tick0 = bins.start;
-layout.xaxis.dtick = bins.size;
-layout.xaxis.tickformat = axisNumberFormat(bins.size);
-
-} else {
-
-layout.xaxis.range = [
-bins.start-bins.size*.5,
-bins.end-bins.size*.5
-];
-
-layout.xaxis.tickmode = "linear";
-layout.xaxis.tick0 = bins.start+bins.size*.5;
-layout.xaxis.dtick = bins.size;
-layout.xaxis.tickformat = axisNumberFormat(bins.size);
-
-}
-
-}
-
-if(type==="mean") {
-layout.xaxis.title = "グループ";
-}
-
-Plotly.newPlot(
-chart,
-traces,
-layout,
-{
-responsive:true,
-displaylogo:false
-}
-);
-
-}
-
 
 /* =========================================
    PNG保存
 ========================================= */
 
-function savePNG() {
+function savePNG(){
+    if(!requireLogin()) return;
 
-if(!requireLogin()) return;
+    const chart = document.getElementById("chart");
 
-const chart = document.getElementById("chart");
+    if(!chart.data||!chart.data.length){
+        alert("先にグラフを作成してください。");
+        return;
+    }
 
-if(!chart.data||!chart.data.length) {
-alert("先にグラフを作成してください。");
-return;
+    Plotly.downloadImage(chart,{
+        format:"png",
+        filename:"数学統計グラフ",
+        width:1200,
+        height:800
+    });
 }
-
-Plotly.downloadImage(chart,{
-format:"png",
-filename:"数学統計グラフ",
-width:1200,
-height:800
-});
-
-}
-
 
 /* =========================================
    イベント
 ========================================= */
 
-document.getElementById("chartType")
-.addEventListener("change",draw);
+document.getElementById("chartType").addEventListener("change",draw);
+document.getElementById("boxAxis").addEventListener("change",draw);
+document.getElementById("title").addEventListener("change",draw);
+document.getElementById("unit").addEventListener("change",draw);
 
-document.getElementById("boxAxis")
-.addEventListener("change",draw);
-
-document.getElementById("title")
-.addEventListener("change",draw);
-
-document.getElementById("unit")
-.addEventListener("change",draw);
-
+/* Enterキーでログイン */
+document.getElementById("password").addEventListener("keydown",event=>{
+    if(event.key==="Enter") signIn();
+});
 
 /* =========================================
    起動
@@ -1709,7 +1440,6 @@ addGroup("グループA",[]);
 addGroup("グループB",[]);
 
 draw();
-showLogin();
 initializeAuth();
 
 </script>
