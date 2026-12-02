@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数学統計ツール Ver.2.2</title>
+<title>数学統計ツール Ver.2.3</title>
 
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -55,6 +55,9 @@ th{background:#eef2f7}
 .share-code{font-size:30px;font-weight:bold;letter-spacing:5px;color:#15803d;margin:12px 0}
 .hidden{display:none!important}
 .loading-screen{text-align:center;padding:60px 20px;color:#64748b}
+.save-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.save-actions button{margin:0}
+.current-selection{padding:10px 12px;background:#f1f5f9;border-radius:8px;margin:12px 0;font-size:14px}
 @media(max-width:650px){
  body{padding:10px}
  .panel{padding:14px}
@@ -62,6 +65,8 @@ th{background:#eef2f7}
  .row{align-items:stretch}
  button{margin:4px 2px}
  .auth-panel{margin:20px auto}
+ .save-actions{flex-direction:column}
+ .save-actions button{width:100%}
 }
 </style>
 </head>
@@ -80,9 +85,7 @@ th{background:#eef2f7}
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
 </div>
 
-<div class="auth-status">
-このツールを利用するにはログインが必要です。
-</div>
+<div class="auth-status">このツールを利用するにはログインが必要です。</div>
 
 <div class="auth-form">
 <label for="email">メールアドレス</label>
@@ -108,7 +111,7 @@ th{background:#eef2f7}
 <div id="appScreen" class="hidden">
 
 <header>
-<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.2</span></h1>
+<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.3</span></h1>
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
 </header>
 
@@ -129,8 +132,16 @@ th{background:#eef2f7}
 </div>
 </div>
 
-<button class="green" onclick="saveCurrent()">現在のデータを保存・更新</button>
+<div class="save-actions">
+<button class="green" onclick="saveNew()">新しいデータとして登録</button>
+<button id="updateButton" class="secondary" onclick="updateCurrent()" disabled>読み込み中のデータを更新</button>
 <button class="secondary" onclick="loadSavedList()">保存データ一覧を更新</button>
+</div>
+
+<div id="currentSelection" class="current-selection">
+現在、更新対象の保存データはありません。新しいデータとして登録してください。
+</div>
+
 <div id="saveMessage" class="message"></div>
 
 <h3>保存したデータ</h3>
@@ -248,52 +259,29 @@ th{background:#eef2f7}
 </div>
 
 <script>
-/* =========================================
-   Supabase接続設定
-========================================= */
+/* Supabase接続設定 */
 
 const SUPABASE_URL = "https://jvbuiyjafdhtiunfwxdg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OPhwjAbWBs9EWVoktA4cEw_Af1t9UPx";
-
-/*
-  重要：
-  Supabaseのライブラリが使用する「supabase」という名前と
-  衝突しないよう、接続変数は「sbClient」に統一する。
-*/
 
 const sbClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
 
-/* =========================================
-   アプリの状態
-========================================= */
+/* アプリの状態 */
 
 let groups = [];
 let currentUser = null;
 let currentSavedId = null;
 let authReady = false;
 let authBusy = false;
-let authInitialized = false;
 
-const lineStyles = [
-    "solid","dash","dot","dashdot","longdash","longdashdot"
-];
+const lineStyles = ["solid","dash","dot","dashdot","longdash","longdashdot"];
+const markerSymbols = ["circle","square","triangle-up","diamond","cross","x","star","triangle-down"];
+const colors = ["#2563eb","#ea580c","#16a34a","#9333ea","#db2777","#0891b2","#a16207","#475569"];
 
-const markerSymbols = [
-    "circle","square","triangle-up","diamond",
-    "cross","x","star","triangle-down"
-];
-
-const colors = [
-    "#2563eb","#ea580c","#16a34a","#9333ea",
-    "#db2777","#0891b2","#a16207","#475569"
-];
-
-/* =========================================
-   画面切り替え
-========================================= */
+/* 画面切り替え */
 
 function showLoading(){
     document.getElementById("loadingScreen").classList.remove("hidden");
@@ -314,88 +302,64 @@ function showApp(){
     document.getElementById("loginScreen").classList.add("hidden");
     document.getElementById("appScreen").classList.remove("hidden");
 
-    document.getElementById("userStatus").textContent =
-        "ログイン中："+currentUser.email;
-
+    document.getElementById("userStatus").textContent = "ログイン中："+currentUser.email;
     loadSavedList();
+    updateSaveSelection();
 }
 
-/* =========================================
-   メッセージ表示
-========================================= */
+/* メッセージ */
 
 function showMessage(id,text,type=""){
     const el = document.getElementById(id);
     if(!el) return;
-
     el.textContent = text;
     el.className = "message "+type;
 }
 
-/* =========================================
-   認証状態の確認
-========================================= */
+/* 認証状態 */
 
 async function initializeAuth(){
     showLoading();
 
     try{
         const {data,error} = await sbClient.auth.getSession();
-
         if(error) throw error;
 
         currentUser = data.session?.user || null;
         authReady = true;
 
-        if(currentUser){
-            showApp();
-        }else{
-            showLogin();
-        }
-    }catch(error){
-        console.error("認証状態の確認エラー:",error);
+        if(currentUser) showApp();
+        else showLogin();
 
+    }catch(error){
+        console.error(error);
         authReady = true;
         currentUser = null;
         showLogin();
-
-        showMessage(
-            "authMessage",
-            "認証状態を確認できませんでした。通信環境を確認して再度お試しください。",
-            "error"
-        );
+        showMessage("authMessage","認証状態を確認できませんでした。通信環境を確認してください。","error");
     }
 }
 
-/* 認証状態の変化を監視 */
-
 sbClient.auth.onAuthStateChange((event,session)=>{
     currentUser = session?.user || null;
-
     if(!authReady) return;
 
     if(currentUser){
         showApp();
     }else{
         currentSavedId = null;
+        updateSaveSelection();
         showLogin();
     }
 });
 
-/* =========================================
-   認証ボタンの状態
-========================================= */
-
 function setAuthBusy(busy){
     authBusy = busy;
-
     document.getElementById("loginButton").disabled = busy;
     document.getElementById("signupButton").disabled = busy;
 }
 
-/* =========================================
-   新規登録
-========================================= */
+/* 新規登録 */
 
 async function signUp(){
     if(authBusy) return;
@@ -422,9 +386,7 @@ async function signUp(){
         const {data,error} = await sbClient.auth.signUp({
             email,
             password,
-            options:{
-                emailRedirectTo:redirectURL
-            }
+            options:{emailRedirectTo:redirectURL}
         });
 
         if(error) throw error;
@@ -434,11 +396,7 @@ async function signUp(){
             showApp();
             showMessage("authMessage","新規登録が完了しました。","success");
         }else{
-            showMessage(
-                "authMessage",
-                "確認メールを送信しました。メール内のリンクから認証してください。",
-                "success"
-            );
+            showMessage("authMessage","確認メールを送信しました。メール内のリンクから認証してください。","success");
         }
     }catch(error){
         console.error(error);
@@ -448,9 +406,7 @@ async function signUp(){
     }
 }
 
-/* =========================================
-   ログイン
-========================================= */
+/* ログイン */
 
 async function signIn(){
     if(authBusy) return;
@@ -467,17 +423,13 @@ async function signIn(){
     showMessage("authMessage","ログインしています...");
 
     try{
-        const {data,error} = await sbClient.auth.signInWithPassword({
-            email,
-            password
-        });
-
+        const {data,error} = await sbClient.auth.signInWithPassword({email,password});
         if(error) throw error;
 
         currentUser = data.user;
         showApp();
-
         showMessage("authMessage","ログインしました。","success");
+
     }catch(error){
         console.error(error);
         showMessage("authMessage","ログイン失敗："+error.message,"error");
@@ -486,13 +438,10 @@ async function signIn(){
     }
 }
 
-/* =========================================
-   ログアウト
-========================================= */
+/* ログアウト */
 
 async function signOut(){
     if(!currentUser) return;
-
     if(!confirm("ログアウトしますか？")) return;
 
     const {error} = await sbClient.auth.signOut();
@@ -504,12 +453,9 @@ async function signOut(){
 
     currentUser = null;
     currentSavedId = null;
+    updateSaveSelection();
     showLogin();
 }
-
-/* =========================================
-   ログイン必須チェック
-========================================= */
 
 function requireLogin(){
     if(!authReady || !currentUser){
@@ -519,27 +465,16 @@ function requireLogin(){
     return true;
 }
 
-/* =========================================
-   データ入力
-========================================= */
+/* データ入力 */
 
 function parseValues(text){
-    const tokens = text.trim()
-        .split(/[\s,、，]+/)
-        .filter(v=>v!=="");
-
+    const tokens = text.trim().split(/[\s,、，]+/).filter(v=>v!=="");
     if(!tokens.length) return [];
-
     return tokens.map(Number).filter(Number.isFinite);
 }
 
 function addGroup(name,values){
-    groups.push({
-        id:"g"+Date.now()+Math.random(),
-        name,
-        values
-    });
-
+    groups.push({id:"g"+Date.now()+Math.random(),name,values});
     renderGroups();
 }
 
@@ -565,11 +500,7 @@ function renderGroups(){
 
         const nameInput = document.createElement("input");
         nameInput.value = group.name;
-
-        nameInput.addEventListener("input",()=>{
-            group.name = nameInput.value;
-        });
-
+        nameInput.addEventListener("input",()=>{group.name=nameInput.value;});
         card.appendChild(nameInput);
 
         const dataLabel = document.createElement("label");
@@ -579,17 +510,12 @@ function renderGroups(){
         const dataInput = document.createElement("textarea");
         dataInput.placeholder = "例：120 130 140 150";
         dataInput.value = group.values.join("\n");
-
-        dataInput.addEventListener("input",()=>{
-            group.values = parseValues(dataInput.value);
-        });
-
+        dataInput.addEventListener("input",()=>{group.values=parseValues(dataInput.value);});
         card.appendChild(dataInput);
 
         const del = document.createElement("button");
         del.className = "danger";
         del.textContent = "このグループを削除";
-
         del.addEventListener("click",()=>{
             groups = groups.filter(g=>g.id!==group.id);
             renderGroups();
@@ -606,7 +532,6 @@ function syncInputs(){
 
     cards.forEach((card,i)=>{
         if(!groups[i]) return;
-
         groups[i].values = parseValues(card.querySelector("textarea").value);
         groups[i].name = card.querySelector("input").value;
     });
@@ -620,10 +545,7 @@ function getCurrentData(){
         unit:document.getElementById("unit").value,
         chartType:document.getElementById("chartType").value,
         boxAxis:document.getElementById("boxAxis").value,
-        groups:groups.map(g=>({
-            name:g.name,
-            values:[...g.values]
-        }))
+        groups:groups.map(g=>({name:g.name,values:[...g.values]}))
     };
 }
 
@@ -640,7 +562,6 @@ function setData(data){
         }
 
         const vals = g.values.map(Number);
-
         if(vals.some(v=>!Number.isFinite(v))){
             throw new Error("数値以外のデータが含まれています。");
         }
@@ -661,9 +582,7 @@ function setData(data){
     draw();
 }
 
-/* =========================================
-   授業用5桁コード
-========================================= */
+/* 授業用5桁コード */
 
 async function loadCode(){
     if(!requireLogin()) return;
@@ -682,10 +601,7 @@ async function loadCode(){
         url.searchParams.set("v",Date.now());
 
         const response = await fetch(url.toString(),{cache:"no-store"});
-
-        if(!response.ok){
-            throw new Error("datasets.jsonを取得できません。");
-        }
+        if(!response.ok) throw new Error("datasets.jsonを取得できません。");
 
         const db = await response.json();
 
@@ -695,50 +611,127 @@ async function loadCode(){
 
         setData(db[code]);
         currentSavedId = null;
-
         document.getElementById("saveTitle").value = db[code].title || "";
+        updateSaveSelection();
 
         showMessage("codeMessage","データを読み込みました。","success");
+
     }catch(error){
         console.error(error);
         showMessage("codeMessage","読み込み失敗："+error.message,"error");
     }
 }
 
-/* =========================================
-   保存用データ
-========================================= */
+/* 保存用データ */
 
 function makeSavePayload(){
     const data = getCurrentData();
 
     return {
-        title:document.getElementById("saveTitle").value.trim()
-            || data.title
-            || "名称未設定",
-
+        title:document.getElementById("saveTitle").value.trim() || data.title || "名称未設定",
         unit:data.unit,
-
         settings:{
             chartType:data.chartType,
             boxAxis:data.boxAxis
         },
-
         groups:data.groups,
         updated_at:new Date().toISOString()
     };
 }
 
-/* =========================================
-   自分のデータを保存・更新
-========================================= */
+/* 保存対象の表示 */
 
-async function saveCurrent(){
-    if(!requireLogin()) return null;
+function updateSaveSelection(){
+    const area = document.getElementById("currentSelection");
+    const button = document.getElementById("updateButton");
+
+    if(currentSavedId){
+        area.textContent = "更新対象：保存データ一覧から読み込んだデータを編集中です。";
+        button.disabled = false;
+    }else{
+        area.textContent = "現在、更新対象の保存データはありません。新しいデータとして登録してください。";
+        button.disabled = true;
+    }
+}
+
+/* 新規登録：必ず新しいレコードを作成 */
+
+async function saveNew(){
+    if(!requireLogin()) return;
 
     const payload = makeSavePayload();
 
-    showMessage("saveMessage","保存しています...");
+    showMessage("saveMessage","新しいデータを登録しています...");
+
+    try{
+        const {data,error} = await sbClient
+            .from("stat_datasets")
+            .insert({
+                ...payload,
+                owner_id:currentUser.id,
+                is_shared:false,
+                share_code:null
+            })
+            .select()
+            .single();
+
+        if(error) throw error;
+
+        currentSavedId = data.id;
+        updateSaveSelection();
+
+        showMessage("saveMessage","新しいデータとして登録しました。","success");
+        await loadSavedList();
+
+    }catch(error){
+        console.error(error);
+        showMessage("saveMessage","新規登録失敗："+error.message,"error");
+    }
+}
+
+/* 内容更新：読み込み中の自分のデータだけ更新 */
+
+async function updateCurrent(){
+    if(!requireLogin()) return;
+
+    if(!currentSavedId){
+        showMessage("saveMessage","更新対象がありません。保存データ一覧からデータを読み込んでください。","error");
+        return;
+    }
+
+    const payload = makeSavePayload();
+
+    if(!confirm("現在読み込んでいる保存データの内容を更新しますか？")) return;
+
+    showMessage("saveMessage","データを更新しています...");
+
+    try{
+        const {data,error} = await sbClient
+            .from("stat_datasets")
+            .update(payload)
+            .eq("id",currentSavedId)
+            .eq("owner_id",currentUser.id)
+            .select("id")
+            .maybeSingle();
+
+        if(error) throw error;
+        if(!data) throw new Error("更新対象が見つかりません。保存データ一覧から再度読み込んでください。");
+
+        showMessage("saveMessage","データの内容を更新しました。","success");
+        await loadSavedList();
+
+    }catch(error){
+        console.error(error);
+        showMessage("saveMessage","更新失敗："+error.message,"error");
+    }
+}
+
+/* 共有時の保存：保存済みなら更新、未保存なら新規登録 */
+
+async function saveForSharing(){
+    if(!requireLogin()) return null;
+
+    const payload = makeSavePayload();
 
     try{
         if(currentSavedId){
@@ -746,13 +739,12 @@ async function saveCurrent(){
                 .from("stat_datasets")
                 .update(payload)
                 .eq("id",currentSavedId)
+                .eq("owner_id",currentUser.id)
                 .select("id")
                 .maybeSingle();
 
             if(error) throw error;
-            if(!data) throw new Error("更新対象が見つかりません。保存データ一覧を更新してください。");
-
-            showMessage("saveMessage","データを更新しました。","success");
+            if(!data) throw new Error("保存対象が見つかりません。");
         }else{
             const {data,error} = await sbClient
                 .from("stat_datasets")
@@ -766,23 +758,21 @@ async function saveCurrent(){
                 .single();
 
             if(error) throw error;
-
             currentSavedId = data.id;
-            showMessage("saveMessage","データを保存しました。","success");
+            updateSaveSelection();
         }
 
         await loadSavedList();
         return currentSavedId;
+
     }catch(error){
         console.error(error);
-        showMessage("saveMessage","保存失敗："+error.message,"error");
+        showMessage("shareMessage","保存失敗："+error.message,"error");
         return null;
     }
 }
 
-/* =========================================
-   保存データ一覧
-========================================= */
+/* 保存データ一覧 */
 
 async function loadSavedList(){
     if(!requireLogin()) return;
@@ -844,11 +834,14 @@ async function loadSavedList(){
 
             area.appendChild(card);
         });
+
     }catch(error){
         console.error(error);
         area.textContent = "保存データを取得できません："+error.message;
     }
 }
+
+/* 自分の保存データを読み込む */
 
 function loadOwnData(item){
     if(!requireLogin()) return;
@@ -866,12 +859,11 @@ function loadOwnData(item){
     currentSavedId = item.id;
     document.getElementById("saveTitle").value = item.title;
 
-    showMessage("saveMessage","保存データを読み込みました。","success");
+    updateSaveSelection();
+    showMessage("saveMessage","保存データを読み込みました。内容を変更したら「読み込み中のデータを更新」を押してください。","success");
 }
 
-/* =========================================
-   共有コード生成
-========================================= */
+/* 共有コード生成 */
 
 function generateShareCode(){
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -879,27 +871,18 @@ function generateShareCode(){
     crypto.getRandomValues(random);
 
     let code = "";
-
-    for(let i=0;i<5;i++){
-        code += chars[random[i]%chars.length];
-    }
-
+    for(let i=0;i<5;i++) code += chars[random[i]%chars.length];
     return code;
 }
 
-/* =========================================
-   データ共有
-========================================= */
+/* データ共有 */
 
 async function publishCurrent(){
     if(!requireLogin()) return;
 
-    let id = currentSavedId;
+    showMessage("shareMessage","共有準備をしています...");
 
-    if(!id){
-        id = await saveCurrent();
-    }
-
+    const id = await saveForSharing();
     if(!id) return;
 
     showMessage("shareMessage","共有コードを作成しています...");
@@ -914,7 +897,8 @@ async function publishCurrent(){
                 is_shared:true,
                 updated_at:new Date().toISOString()
             })
-            .eq("id",id);
+            .eq("id",id)
+            .eq("owner_id",currentUser.id);
 
         if(!error){
             await loadSavedList();
@@ -967,9 +951,7 @@ async function publishCurrent(){
     showMessage("shareMessage","コードの発行に失敗しました。もう一度お試しください。","error");
 }
 
-/* =========================================
-   共有停止
-========================================= */
+/* 共有停止 */
 
 async function stopSharing(item){
     if(!requireLogin()) return;
@@ -982,7 +964,8 @@ async function stopSharing(item){
             share_code:null,
             updated_at:new Date().toISOString()
         })
-        .eq("id",item.id);
+        .eq("id",item.id)
+        .eq("owner_id",currentUser.id);
 
     if(error){
         alert("共有停止に失敗しました："+error.message);
@@ -994,9 +977,7 @@ async function stopSharing(item){
     loadSavedList();
 }
 
-/* =========================================
-   保存データ削除
-========================================= */
+/* 保存データ削除 */
 
 async function deleteSavedData(item){
     if(!requireLogin()) return;
@@ -1005,7 +986,8 @@ async function deleteSavedData(item){
     const {error} = await sbClient
         .from("stat_datasets")
         .delete()
-        .eq("id",item.id);
+        .eq("id",item.id)
+        .eq("owner_id",currentUser.id);
 
     if(error){
         alert("削除に失敗しました："+error.message);
@@ -1014,21 +996,19 @@ async function deleteSavedData(item){
 
     if(currentSavedId===item.id){
         currentSavedId = null;
+        updateSaveSelection();
     }
 
     showMessage("saveMessage","データを削除しました。","success");
     loadSavedList();
 }
 
-/* =========================================
-   共有コード読み込み
-========================================= */
+/* 共有コード読み込み */
 
 async function loadSharedCode(){
     if(!requireLogin()) return;
 
-    const code = document.getElementById("shareCodeInput")
-        .value.trim().toUpperCase();
+    const code = document.getElementById("shareCodeInput").value.trim().toUpperCase();
 
     if(!/^[A-Z0-9]{5}$/.test(code)){
         showMessage("shareLoadMessage","5文字の英数字コードを入力してください。","error");
@@ -1038,11 +1018,7 @@ async function loadSharedCode(){
     showMessage("shareLoadMessage","共有データを検索しています...");
 
     try{
-        const {data,error} = await sbClient.rpc(
-            "get_shared_dataset",
-            {p_code:code}
-        );
-
+        const {data,error} = await sbClient.rpc("get_shared_dataset",{p_code:code});
         if(error) throw error;
 
         if(!data){
@@ -1060,37 +1036,29 @@ async function loadSharedCode(){
         });
 
         currentSavedId = null;
-
         document.getElementById("saveTitle").value = data.title || "";
+        updateSaveSelection();
 
-        showMessage(
-            "shareLoadMessage",
-            "共有データを読み込みました。閲覧専用です。自分のデータとして保存する場合は、保存ボタンを使用してください。",
-            "success"
-        );
+        showMessage("shareLoadMessage","共有データを読み込みました。閲覧専用です。自分のデータとして残す場合は「新しいデータとして登録」を使用してください。","success");
+
     }catch(error){
         console.error(error);
         showMessage("shareLoadMessage","読み込み失敗："+error.message,"error");
     }
 }
 
-/* =========================================
-   統計量
-========================================= */
+/* 統計量 */
 
 function quantile(sorted,p){
     if(!sorted.length) return NaN;
-
     const index = (sorted.length-1)*p;
     const lo = Math.floor(index);
     const hi = Math.ceil(index);
-
     return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo);
 }
 
 function getStats(values){
     const sorted = [...values].sort((a,b)=>a-b);
-
     if(!sorted.length) return null;
 
     return {
@@ -1115,14 +1083,8 @@ function updateStatistics(){
         const tr = document.createElement("tr");
 
         [
-            g.name,
-            s.n,
-            s.min,
-            s.q1.toFixed(2),
-            s.median.toFixed(2),
-            s.q3.toFixed(2),
-            s.max,
-            s.mean.toFixed(2)
+            g.name,s.n,s.min,s.q1.toFixed(2),s.median.toFixed(2),
+            s.q3.toFixed(2),s.max,s.mean.toFixed(2)
         ].forEach(v=>{
             const td = document.createElement("td");
             td.textContent = v;
@@ -1133,9 +1095,7 @@ function updateStatistics(){
     });
 }
 
-/* =========================================
-   グラフ共通処理
-========================================= */
+/* グラフ共通処理 */
 
 function paddedRange(values){
     let min = Math.min(...values);
@@ -1158,7 +1118,6 @@ function niceStep(rawStep){
     const fraction = rawStep/power;
 
     let niceFraction;
-
     if(fraction<=1) niceFraction=1;
     else if(fraction<=2) niceFraction=2;
     else if(fraction<=5) niceFraction=5;
@@ -1176,22 +1135,13 @@ function sharedBins(allValues){
         max+=.5;
     }
 
-    const targetCount = Math.min(
-        10,
-        Math.max(5,Math.ceil(Math.sqrt(allValues.length)))
-    );
-
+    const targetCount = Math.min(10,Math.max(5,Math.ceil(Math.sqrt(allValues.length))));
     const step = niceStep((max-min)/targetCount);
     const start = Math.floor(min/step)*step;
     const end = Math.ceil(max/step)*step;
     const count = Math.max(1,Math.round((end-start)/step));
 
-    return {
-        start,
-        size:step,
-        count,
-        end:start+count*step
-    };
+    return {start,size:step,count,end:start+count*step};
 }
 
 function histogramCounts(values,bins){
@@ -1199,7 +1149,6 @@ function histogramCounts(values,bins){
 
     values.forEach(v=>{
         let i = Math.floor((v-bins.start)/bins.size);
-
         if(i===bins.count) i--;
         if(i>=0 && i<bins.count) counts[i]++;
     });
@@ -1210,17 +1159,11 @@ function histogramCounts(values,bins){
 function axisNumberFormat(step){
     if(step>=1) return ",~g";
 
-    const decimalPlaces = Math.min(
-        6,
-        Math.max(1,Math.ceil(-Math.log10(step))+1)
-    );
-
+    const decimalPlaces = Math.min(6,Math.max(1,Math.ceil(-Math.log10(step))+1));
     return ",."+decimalPlaces+"~f";
 }
 
-/* =========================================
-   グラフ描画
-========================================= */
+/* グラフ描画 */
 
 function draw(){
     syncInputs();
@@ -1266,15 +1209,8 @@ function draw(){
             const barWidth = bins.size*.75/valid.length;
 
             traces.push({
-                x:centers,
-                y:counts,
-                type:"bar",
-                name:g.name,
-                width:barWidth,
-                marker:{
-                    color:colors[i%colors.length],
-                    line:{color:"#263445",width:1}
-                }
+                x:centers,y:counts,type:"bar",name:g.name,width:barWidth,
+                marker:{color:colors[i%colors.length],line:{color:"#263445",width:1}}
             });
         });
 
@@ -1303,11 +1239,7 @@ function draw(){
                 type:"scatter",
                 mode:"lines+markers",
                 name:g.name,
-                line:{
-                    color:colors[i%colors.length],
-                    width:2.5,
-                    dash:lineStyles[i%lineStyles.length]
-                },
+                line:{color:colors[i%colors.length],width:2.5,dash:lineStyles[i%lineStyles.length]},
                 marker:{
                     symbol:markerSymbols[i%markerSymbols.length],
                     size:9,
@@ -1324,13 +1256,7 @@ function draw(){
         legend:{orientation:"h",y:-.25},
         bargap:.18,
         bargroupgap:.12,
-
-        xaxis:{
-            title:(type==="mean"?"グループ":unit),
-            zeroline:false,
-            automargin:true
-        },
-
+        xaxis:{title:(type==="mean"?"グループ":unit),zeroline:false,automargin:true},
         yaxis:{
             title:(type==="box"||type==="mean"?unit:"度数"),
             rangemode:"tozero",
@@ -1346,7 +1272,6 @@ function draw(){
         if(axisMode==="zero"){
             const min = Math.min(...all);
             const max = Math.max(...all);
-
             layout.yaxis.range = [
                 Math.min(0,min),
                 max+(max-Math.min(0,min))*.06 || 1
@@ -1373,11 +1298,7 @@ function draw(){
             layout.xaxis.dtick = bins.size;
             layout.xaxis.tickformat = axisNumberFormat(bins.size);
         }else{
-            layout.xaxis.range = [
-                bins.start-bins.size*.5,
-                bins.end-bins.size*.5
-            ];
-
+            layout.xaxis.range = [bins.start-bins.size*.5,bins.end-bins.size*.5];
             layout.xaxis.tickmode = "linear";
             layout.xaxis.tick0 = bins.start+bins.size*.5;
             layout.xaxis.dtick = bins.size;
@@ -1385,24 +1306,12 @@ function draw(){
         }
     }
 
-    if(type==="mean"){
-        layout.xaxis.title = "グループ";
-    }
+    if(type==="mean") layout.xaxis.title = "グループ";
 
-    Plotly.newPlot(
-        chart,
-        traces,
-        layout,
-        {
-            responsive:true,
-            displaylogo:false
-        }
-    );
+    Plotly.newPlot(chart,traces,layout,{responsive:true,displaylogo:false});
 }
 
-/* =========================================
-   PNG保存
-========================================= */
+/* PNG保存 */
 
 function savePNG(){
     if(!requireLogin()) return;
@@ -1422,9 +1331,7 @@ function savePNG(){
     });
 }
 
-/* =========================================
-   イベント
-========================================= */
+/* イベント */
 
 document.getElementById("chartType").addEventListener("change",draw);
 document.getElementById("boxAxis").addEventListener("change",draw);
@@ -1435,14 +1342,12 @@ document.getElementById("password").addEventListener("keydown",event=>{
     if(event.key==="Enter") signIn();
 });
 
-/* =========================================
-   起動
-========================================= */
+/* 起動 */
 
 addGroup("グループA",[]);
 addGroup("グループB",[]);
-
 draw();
+updateSaveSelection();
 initializeAuth();
 
 </script>
