@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数学統計ツール Ver.2.0</title>
+<title>数学統計ツール Ver.2.1</title>
 
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -35,7 +35,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .message.error{color:#dc2626}
 .message.success{color:#15803d}
 .group-card{border:1px solid #dbe3ed;border-radius:9px;padding:14px;margin:12px 0}
-.group-card h3{margin:0 0 10px;font-size:16px}
+.group-card h3{margin:0 0 10px}
 .group-card textarea{margin-top:8px}
 .chart-area{width:100%;min-height:430px}
 .table-wrap{overflow-x:auto}
@@ -43,109 +43,131 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{border:1px solid #dbe3ed;padding:9px;text-align:center;white-space:nowrap}
 th{background:#eef2f7}
 .note{padding:10px 12px;background:#eff6ff;border-radius:8px;color:#1e40af;font-size:13px;margin-top:12px}
-.auth-status{padding:12px;background:#f1f5f9;border-radius:8px;margin:10px 0;font-size:14px}
+.auth-panel{max-width:500px;margin:45px auto}
+.auth-title{text-align:center;margin-bottom:22px}
+.auth-form{margin-top:15px}
+.auth-form input{margin-bottom:12px}
+.auth-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.auth-buttons button{flex:1}
+.auth-status{padding:12px;background:#f1f5f9;border-radius:8px;margin-bottom:15px;font-size:14px}
 .saved-item{border:1px solid #dbe3ed;border-radius:8px;padding:12px;margin:10px 0}
 .saved-item strong{display:block;margin-bottom:5px}
 .share-code{font-size:30px;font-weight:bold;letter-spacing:5px;color:#15803d;margin:12px 0}
 .hidden{display:none!important}
-.section-subtitle{font-size:13px;color:#64748b;margin-top:-8px}
 @media(max-width:650px){
  body{padding:10px}
  .panel{padding:14px}
  .chart-area{min-height:360px}
  .row{align-items:stretch}
  button{margin:4px 2px}
+ .auth-panel{margin:20px auto}
 }
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
-<header>
-<h1>数学統計ツール <span style="font-size:14px;color:#64748b">Ver.2.0</span></h1>
+<!-- ================================= -->
+<!-- ログイン画面 -->
+<!-- ================================= -->
+
+<section id="loginScreen" class="panel auth-panel">
+
+<div class="auth-title">
+<h1>数学統計ツール</h1>
 <div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
-</header>
-
-
-<!-- ================================== -->
-<!-- ① アカウント -->
-<!-- ================================== -->
-
-<section class="panel">
-<h2>① アカウント・ログイン</h2>
-
-<div id="authStatus" class="auth-status">
-ログイン状態を確認しています...
 </div>
 
-<div id="authForms">
-<div class="row">
-<div class="field">
+<div class="auth-status">
+このツールを利用するにはログインが必要です。
+</div>
+
+<div class="auth-form">
+
 <label for="email">メールアドレス</label>
-<input id="email" type="email" placeholder="example@email.com">
-</div>
+<input id="email" type="email" autocomplete="email"
+placeholder="メールアドレスを入力">
 
-<div class="field">
-<label for="password">パスワード（6文字以上）</label>
-<input id="password" type="password" placeholder="パスワード">
-</div>
-</div>
+<label for="password">パスワード</label>
+<input id="password" type="password"
+autocomplete="current-password"
+placeholder="パスワード（6文字以上）">
 
-<button onclick="signUp()">新規登録</button>
+<div class="auth-buttons">
 <button onclick="signIn()">ログイン</button>
-</div>
-
-<div id="logoutArea" class="hidden">
-<button class="secondary" onclick="signOut()">ログアウト</button>
+<button class="secondary" onclick="signUp()">新規登録</button>
 </div>
 
 <div id="authMessage" class="message" aria-live="polite"></div>
 
 <div class="note">
-自分のデータを保存・共有するにはログインが必要です。
-共有コードを使ってデータを見るだけなら、ログインは不要です。
+新規登録後、確認メールが届いた場合はメール内のリンクを開いてください。
+認証が完了するとログインできるようになります。
+</div>
+
 </div>
 </section>
 
 
-<!-- ================================== -->
-<!-- ② 保存データ -->
-<!-- ================================== -->
+<!-- ================================= -->
+<!-- ログイン後のアプリ -->
+<!-- ================================= -->
+
+<div id="appScreen" class="hidden">
+
+<header>
+<h1>
+数学統計ツール
+<span style="font-size:14px;color:#64748b">Ver.2.1</span>
+</h1>
+<div class="subtitle">データを比較して、統計的な傾向を調べよう</div>
+</header>
+
+
+<!-- アカウント情報 -->
 
 <section class="panel">
-<h2>② 自分のデータを保存・管理</h2>
+<h2>アカウント</h2>
+<div id="userStatus" class="auth-status"></div>
+<button class="secondary" onclick="signOut()">ログアウト</button>
+</section>
+
+
+<!-- 保存・管理 -->
+
+<section class="panel">
+<h2>① 自分のデータを保存・管理</h2>
 
 <p class="small">
 作成したデータやグラフの設定を保存できます。
-保存したデータはログインした本人だけが編集できます。
 </p>
 
 <div class="row">
 <div class="field">
 <label for="saveTitle">保存するデータの名前</label>
-<input id="saveTitle" type="text" placeholder="例：クラス別身長データ">
+<input id="saveTitle" type="text"
+placeholder="例：クラス別身長データ">
 </div>
 </div>
 
 <button class="green" onclick="saveCurrent()">現在のデータを保存・更新</button>
 <button class="secondary" onclick="loadSavedList()">保存データ一覧を更新</button>
 
-<div id="saveMessage" class="message" aria-live="polite"></div>
+<div id="saveMessage" class="message"></div>
 
 <h3>保存したデータ</h3>
 <div id="savedList">
-<p class="small">ログインすると保存データが表示されます。</p>
+<p class="small">保存データはありません。</p>
 </div>
 </section>
 
 
-<!-- ================================== -->
-<!-- ③ 共有 -->
-<!-- ================================== -->
+<!-- 共有 -->
 
 <section class="panel">
-<h2>③ 5文字コードでデータを共有</h2>
+<h2>② 5文字コードでデータを共有</h2>
 
 <p>
 保存したデータを5文字の英数字コードで共有できます。
@@ -154,7 +176,7 @@ th{background:#eef2f7}
 <button class="green" onclick="publishCurrent()">現在のデータを保存して共有する</button>
 
 <div id="shareResult"></div>
-<div id="shareMessage" class="message" aria-live="polite"></div>
+<div id="shareMessage" class="message"></div>
 
 <div class="note">
 共有したデータは閲覧専用です。
@@ -168,46 +190,44 @@ th{background:#eef2f7}
 <div class="row">
 <div class="field">
 <label for="shareCodeInput">5文字の共有コード</label>
-<input id="shareCodeInput" type="text" maxlength="5"
-placeholder="例：A7K2P" style="text-transform:uppercase">
+<input id="shareCodeInput" type="text"
+maxlength="5" placeholder="例：A7K2P"
+style="text-transform:uppercase">
 </div>
 
 <button onclick="loadSharedCode()">共有データを読み込む</button>
 </div>
 
-<div id="shareLoadMessage" class="message" aria-live="polite"></div>
+<div id="shareLoadMessage" class="message"></div>
 </section>
 
 
-<!-- ================================== -->
-<!-- ④ 従来の授業用データコード -->
-<!-- ================================== -->
+<!-- 授業用データコード -->
 
 <section class="panel">
-<h2>④ 授業用データコードで読み込む</h2>
+<h2>③ 授業用データコードで読み込む</h2>
 
 <p>先生から伝えられた5桁の数字を入力してください。</p>
 
 <div class="row">
 <div class="field">
 <label for="lessonCode">5桁のデータコード</label>
-<input id="lessonCode" type="text" inputmode="numeric"
-maxlength="5" placeholder="例：12345">
+<input id="lessonCode" type="text"
+inputmode="numeric" maxlength="5"
+placeholder="例：12345">
 </div>
 
 <button onclick="loadCode()">データを読み込む</button>
 </div>
 
-<div id="codeMessage" class="message" aria-live="polite"></div>
+<div id="codeMessage" class="message"></div>
 </section>
 
 
-<!-- ================================== -->
-<!-- ⑤ グラフ設定 -->
-<!-- ================================== -->
+<!-- グラフ設定 -->
 
 <section class="panel">
-<h2>⑤ グラフの設定</h2>
+<h2>④ グラフの設定</h2>
 
 <div class="row">
 
@@ -231,10 +251,10 @@ maxlength="5" placeholder="例：12345">
 </select>
 </div>
 
-<div class="field" id="axisSetting">
+<div class="field">
 <label for="boxAxis">箱ひげ図の縦軸</label>
 <select id="boxAxis">
-<option value="auto">自動調整（データの範囲に合わせる）</option>
+<option value="auto">自動調整</option>
 <option value="zero">0から始める</option>
 </select>
 </div>
@@ -247,12 +267,10 @@ maxlength="5" placeholder="例：12345">
 </section>
 
 
-<!-- ================================== -->
-<!-- ⑥ データ入力 -->
-<!-- ================================== -->
+<!-- データ入力 -->
 
 <section class="panel">
-<h2>⑥ データの入力・編集</h2>
+<h2>⑤ データの入力・編集</h2>
 
 <p class="small">
 数値を入力してください。改行・カンマ・空白・タブで区切れます。
@@ -265,23 +283,19 @@ maxlength="5" placeholder="例：12345">
 </section>
 
 
-<!-- ================================== -->
-<!-- ⑦ グラフ -->
-<!-- ================================== -->
+<!-- グラフ -->
 
 <section class="panel">
-<h2>⑦ グラフ</h2>
+<h2>⑥ グラフ</h2>
 <div id="chart" class="chart-area"></div>
 <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
 </section>
 
 
-<!-- ================================== -->
-<!-- ⑧ 統計量 -->
-<!-- ================================== -->
+<!-- 統計量 -->
 
 <section class="panel">
-<h2>⑧ 基本統計量</h2>
+<h2>⑦ 基本統計量</h2>
 
 <div class="table-wrap">
 <table>
@@ -303,9 +317,11 @@ maxlength="5" placeholder="例：12345">
 </section>
 
 </div>
+</div>
 
 
 <script>
+
 /* =========================================
    Supabase接続設定
 ========================================= */
@@ -323,12 +339,13 @@ SUPABASE_KEY
 
 
 /* =========================================
-   共通データ
+   アプリの状態
 ========================================= */
 
 let groups = [];
 let currentUser = null;
 let currentSavedId = null;
+let authReady = false;
 
 const lineStyles = [
 "solid","dash","dot","dashdot","longdash","longdashdot"
@@ -346,65 +363,92 @@ const colors = [
 
 
 /* =========================================
-   メッセージ表示
+   画面切り替え
 ========================================= */
 
-function showMessage(id,text,type="") {
-const el = document.getElementById(id);
-el.textContent = text;
-el.className = "message "+type;
+function showLogin() {
+
+document.getElementById("loginScreen")
+.classList.remove("hidden");
+
+document.getElementById("appScreen")
+.classList.add("hidden");
+
+}
+
+function showApp() {
+
+document.getElementById("loginScreen")
+.classList.add("hidden");
+
+document.getElementById("appScreen")
+.classList.remove("hidden");
+
+document.getElementById("userStatus").textContent =
+"ログイン中："+currentUser.email;
+
+loadSavedList();
+
 }
 
 
 /* =========================================
-   認証
+   認証状態の確認
 ========================================= */
 
-async function checkAuth() {
+async function initializeAuth() {
 
 const {data,error} = await supabase.auth.getSession();
 
 if(error) {
 console.error(error);
+showMessage("authMessage",error.message,"error");
 }
 
 currentUser = data.session?.user || null;
-
-updateAuthUI();
-
-if(currentUser) {
-loadSavedList();
-}
-
-}
-
-function updateAuthUI() {
-
-const status = document.getElementById("authStatus");
-const forms = document.getElementById("authForms");
-const logout = document.getElementById("logoutArea");
+authReady = true;
 
 if(currentUser) {
-
-status.textContent =
-"ログイン中："+currentUser.email;
-
-forms.classList.add("hidden");
-logout.classList.remove("hidden");
-
+showApp();
 } else {
-
-status.textContent = "ログインしていません";
-
-forms.classList.remove("hidden");
-logout.classList.add("hidden");
-
-document.getElementById("savedList").innerHTML =
-'<p class="small">ログインすると保存データが表示されます。</p>';
-
+showLogin();
 }
 
 }
+
+supabase.auth.onAuthStateChange((event,session)=>{
+
+currentUser = session?.user || null;
+
+if(!authReady) return;
+
+if(currentUser) {
+showApp();
+} else {
+showLogin();
+currentSavedId = null;
+}
+
+});
+
+
+/* =========================================
+   メッセージ
+========================================= */
+
+function showMessage(id,text,type="") {
+
+const el = document.getElementById(id);
+
+el.textContent = text;
+el.className = "message "+type;
+
+}
+
+
+/* =========================================
+   新規登録
+========================================= */
 
 async function signUp() {
 
@@ -427,7 +471,7 @@ return;
 showMessage("authMessage","登録しています...");
 
 const redirectURL =
-window.location.origin + window.location.pathname;
+window.location.origin+window.location.pathname;
 
 const {data,error} = await supabase.auth.signUp({
 email,
@@ -443,9 +487,9 @@ return;
 }
 
 if(data.session) {
+
 currentUser = data.session.user;
-updateAuthUI();
-loadSavedList();
+showApp();
 
 showMessage("authMessage","新規登録が完了しました。","success");
 
@@ -453,13 +497,18 @@ showMessage("authMessage","新規登録が完了しました。","success");
 
 showMessage(
 "authMessage",
-"確認メールを送信しました。メール内のリンクから登録を完了してください。",
+"確認メールを送信しました。メール内のリンクから認証してください。",
 "success"
 );
 
 }
 
 }
+
+
+/* =========================================
+   ログイン
+========================================= */
 
 async function signIn() {
 
@@ -488,43 +537,48 @@ return;
 
 currentUser = data.user;
 
-updateAuthUI();
-loadSavedList();
+showApp();
 
 showMessage("authMessage","ログインしました。","success");
 
 }
+
+
+/* =========================================
+   ログアウト
+========================================= */
 
 async function signOut() {
 
 const {error} = await supabase.auth.signOut();
 
 if(error) {
-showMessage("authMessage",error.message,"error");
+alert("ログアウトできませんでした："+error.message);
 return;
 }
 
 currentUser = null;
 currentSavedId = null;
 
-updateAuthUI();
-
-showMessage("authMessage","ログアウトしました。","success");
+showLogin();
 
 }
 
-supabase.auth.onAuthStateChange((event,session)=>{
-currentUser = session?.user || null;
-updateAuthUI();
 
-if(event==="SIGNED_IN") {
-loadSavedList();
+/* =========================================
+   ログイン必須チェック
+========================================= */
+
+function requireLogin() {
+
+if(!currentUser) {
+showLogin();
+return false;
 }
 
-if(event==="SIGNED_OUT") {
-currentSavedId = null;
+return true;
+
 }
-});
 
 
 /* =========================================
@@ -700,10 +754,12 @@ draw();
 
 
 /* =========================================
-   従来の5桁データコード
+   授業用5桁コード
 ========================================= */
 
 async function loadCode() {
+
+if(!requireLogin()) return;
 
 const code =
 document.getElementById("lessonCode").value.trim();
@@ -754,7 +810,7 @@ showMessage("codeMessage","読み込み失敗："+error.message,"error");
 
 
 /* =========================================
-   保存データの作成
+   保存用データ
 ========================================= */
 
 function makeSavePayload() {
@@ -783,15 +839,12 @@ updated_at:new Date().toISOString()
 
 
 /* =========================================
-   自分のデータを保存
+   自分のデータを保存・更新
 ========================================= */
 
 async function saveCurrent() {
 
-if(!currentUser) {
-showMessage("saveMessage","保存するにはログインしてください。","error");
-return null;
-}
+if(!requireLogin()) return null;
 
 const payload = makeSavePayload();
 
@@ -801,12 +854,10 @@ try {
 
 if(currentSavedId) {
 
-const {data,error} = await supabase
+const {error} = await supabase
 .from("stat_datasets")
 .update(payload)
-.eq("id",currentSavedId)
-.select()
-.single();
+.eq("id",currentSavedId);
 
 if(error) throw error;
 
@@ -855,10 +906,9 @@ return null;
 
 async function loadSavedList() {
 
-if(!currentUser) return;
+if(!requireLogin()) return;
 
 const area = document.getElementById("savedList");
-
 area.innerHTML = "<p>読み込み中...</p>";
 
 const {data,error} = await supabase
@@ -900,9 +950,7 @@ card.appendChild(date);
 const status = document.createElement("p");
 status.className = "small";
 status.textContent =
-item.is_shared
-? "共有中："+item.share_code
-: "非公開";
+item.is_shared ? "共有中："+item.share_code : "非公開";
 card.appendChild(status);
 
 const load = document.createElement("button");
@@ -946,6 +994,8 @@ area.appendChild(card);
 
 function loadOwnData(item) {
 
+if(!requireLogin()) return;
+
 const settings = item.settings || {};
 
 setData({
@@ -966,7 +1016,7 @@ showMessage("saveMessage","保存データを読み込みました。","success"
 
 
 /* =========================================
-   5文字の共有コード生成
+   共有コード生成
 ========================================= */
 
 function generateShareCode() {
@@ -979,7 +1029,7 @@ crypto.getRandomValues(random);
 let code = "";
 
 for(let i=0;i<5;i++) {
-code += chars[random[i] % chars.length];
+code += chars[random[i]%chars.length];
 }
 
 return code;
@@ -988,15 +1038,12 @@ return code;
 
 
 /* =========================================
-   データを共有する
+   データ共有
 ========================================= */
 
 async function publishCurrent() {
 
-if(!currentUser) {
-showMessage("shareMessage","共有するにはログインしてください。","error");
-return;
-}
+if(!requireLogin()) return;
 
 let id = currentSavedId;
 
@@ -1012,22 +1059,21 @@ for(let attempt=0;attempt<10;attempt++) {
 
 const code = generateShareCode();
 
-const {data,error} = await supabase
+const {error} = await supabase
 .from("stat_datasets")
 .update({
 share_code:code,
 is_shared:true,
 updated_at:new Date().toISOString()
 })
-.eq("id",id)
-.select()
-.single();
+.eq("id",id);
 
 if(!error) {
 
 await loadSavedList();
 
-document.getElementById("shareResult").innerHTML = "";
+const area = document.getElementById("shareResult");
+area.innerHTML = "";
 
 const result = document.createElement("div");
 result.className = "note";
@@ -1045,12 +1091,18 @@ const copy = document.createElement("button");
 copy.textContent = "コードをコピー";
 
 copy.addEventListener("click",async()=>{
+
 try {
+
 await navigator.clipboard.writeText(code);
 showMessage("shareMessage","コードをコピーしました。","success");
+
 } catch(e) {
+
 showMessage("shareMessage","コピーできませんでした。コードを手動で控えてください。","error");
+
 }
+
 });
 
 result.appendChild(copy);
@@ -1058,9 +1110,9 @@ result.appendChild(copy);
 const explanation = document.createElement("p");
 explanation.textContent =
 "このコードを共有相手に伝えてください。相手は閲覧のみ可能です。";
-result.appendChild(explanation);
 
-document.getElementById("shareResult").appendChild(result);
+result.appendChild(explanation);
+area.appendChild(result);
 
 showMessage("shareMessage","共有コードを発行しました。","success");
 
@@ -1076,20 +1128,18 @@ return;
 
 }
 
-showMessage(
-"shareMessage",
-"コードの発行に失敗しました。もう一度お試しください。",
-"error"
-);
+showMessage("shareMessage","コードの発行に失敗しました。もう一度お試しください。","error");
 
 }
 
 
 /* =========================================
-   共有を停止する
+   共有停止
 ========================================= */
 
 async function stopSharing(item) {
+
+if(!requireLogin()) return;
 
 if(!confirm("このデータの共有を停止しますか？")) return;
 
@@ -1122,6 +1172,8 @@ loadSavedList();
 
 async function deleteSavedData(item) {
 
+if(!requireLogin()) return;
+
 if(!confirm("「"+item.title+"」を削除しますか？")) return;
 
 const {error} = await supabase
@@ -1146,10 +1198,12 @@ loadSavedList();
 
 
 /* =========================================
-   共有コードで読み込む
+   共有コード読み込み
 ========================================= */
 
 async function loadSharedCode() {
+
+if(!requireLogin()) return;
 
 const code =
 document.getElementById("shareCodeInput")
@@ -1185,14 +1239,15 @@ boxAxis:settings.boxAxis || "auto",
 groups:data.groups
 });
 
-/* 他人の共有データは自分の保存データとして扱わない */
+/* 他人のデータを本人の保存データとして扱わない */
 currentSavedId = null;
 
-document.getElementById("saveTitle").value = data.title || "";
+document.getElementById("saveTitle").value =
+data.title || "";
 
 showMessage(
 "shareLoadMessage",
-"共有データを読み込みました。閲覧専用です。",
+"共有データを読み込みました。閲覧専用です。自分のデータとして保存する場合は、保存ボタンを使用してください。",
 "success"
 );
 
@@ -1292,12 +1347,12 @@ let min = Math.min(...values);
 let max = Math.max(...values);
 
 if(min===max) {
-const d = Math.abs(min)*0.05 || 1;
-min -= d;
-max += d;
+const d = Math.abs(min)*.05 || 1;
+min-=d;
+max+=d;
 }
 
-const pad = (max-min)*0.08;
+const pad = (max-min)*.08;
 
 return [min-pad,max+pad];
 
@@ -1327,8 +1382,8 @@ let min = Math.min(...allValues);
 let max = Math.max(...allValues);
 
 if(min===max) {
-min-=0.5;
-max+=0.5;
+min-=.5;
+max+=.5;
 }
 
 const targetCount = Math.min(
@@ -1362,9 +1417,7 @@ let i = Math.floor((v-bins.start)/bins.size);
 
 if(i===bins.count) i--;
 
-if(i>=0 && i<bins.count) {
-counts[i]++;
-}
+if(i>=0 && i<bins.count) counts[i]++;
 
 });
 
@@ -1407,14 +1460,9 @@ chart.textContent =
 return;
 }
 
-const type =
-document.getElementById("chartType").value;
-
-const title =
-document.getElementById("title").value;
-
-const unit =
-document.getElementById("unit").value;
+const type = document.getElementById("chartType").value;
+const title = document.getElementById("title").value;
+const unit = document.getElementById("unit").value;
 
 const all = valid.flatMap(g=>g.values);
 const traces = [];
@@ -1448,8 +1496,7 @@ const centers = counts.map((_,j)=>
 bins.start+(j+.5)*bins.size
 );
 
-const barWidth =
-bins.size*.75/valid.length;
+const barWidth = bins.size*.75/valid.length;
 
 traces.push({
 x:centers,
@@ -1538,9 +1585,7 @@ automargin:true
 
 if(type==="box") {
 
-const axisMode =
-document.getElementById("boxAxis").value;
-
+const axisMode = document.getElementById("boxAxis").value;
 const range = paddedRange(all);
 
 if(axisMode==="zero") {
@@ -1620,6 +1665,8 @@ displaylogo:false
 
 function savePNG() {
 
+if(!requireLogin()) return;
+
 const chart = document.getElementById("chart");
 
 if(!chart.data||!chart.data.length) {
@@ -1638,7 +1685,7 @@ height:800
 
 
 /* =========================================
-   イベント設定
+   イベント
 ========================================= */
 
 document.getElementById("chartType")
@@ -1655,16 +1702,16 @@ document.getElementById("unit")
 
 
 /* =========================================
-   初期起動
+   起動
 ========================================= */
 
 addGroup("グループA",[]);
 addGroup("グループB",[]);
 
 draw();
-checkAuth();
+showLogin();
+initializeAuth();
 
 </script>
-
 </body>
 </html>
