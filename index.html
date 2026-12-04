@@ -203,9 +203,11 @@ th{background:#eef2f7}
 <select id="chartType">
 <option value="box">箱ひげ図</option>
 <option value="hist">ヒストグラム</option>
+<option value="relative">相対度数</option>
+<option value="cumulative">累積度数</option>
+<option value="dot">ドットプロット</option>
 <option value="mean">平均値の棒グラフ</option>
 <option value="line">日ごとの折れ線グラフ</option>
-<option value="dot">ドットプロット</option>
 </select>
 </div>
 <div class="field">
@@ -230,13 +232,19 @@ th{background:#eef2f7}
 </section>
 
 <section class="panel">
-<h2>⑥ グラフ</h2>
+<h2>⑥ データ一覧（昇順）</h2>
+<p class="small">入力・読み込み中のデータを、グループごとに小さい順で表示します。</p>
+<div id="sortedDataList"></div>
+</section>
+
+<section class="panel">
+<h2>⑦ グラフ</h2>
 <div id="chart" class="chart-area"></div>
 <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
 </section>
 
 <section class="panel">
-<h2>⑦ 基本統計量</h2>
+<h2>⑧ 基本統計量</h2>
 <div class="table-wrap">
 <table>
 <thead>
@@ -478,6 +486,7 @@ function parseValues(text){
 function addGroup(name,values){
     groups.push({id:"g"+Date.now()+Math.random(),name,values});
     renderGroups();
+    renderSortedData();
 }
 
 function addEmptyGroup(){
@@ -502,7 +511,7 @@ function renderGroups(){
 
         const nameInput = document.createElement("input");
         nameInput.value = group.name;
-        nameInput.addEventListener("input",()=>{group.name=nameInput.value;});
+        nameInput.addEventListener("input",()=>{group.name=nameInput.value;renderSortedData();});
         card.appendChild(nameInput);
 
         const dataLabel = document.createElement("label");
@@ -512,7 +521,7 @@ function renderGroups(){
         const dataInput = document.createElement("textarea");
         dataInput.placeholder = "例：120 130 140 150";
         dataInput.value = group.values.join("\n");
-        dataInput.addEventListener("input",()=>{group.values=parseValues(dataInput.value);});
+        dataInput.addEventListener("input",()=>{group.values=parseValues(dataInput.value);renderSortedData();});
         card.appendChild(dataInput);
 
         const del = document.createElement("button");
@@ -525,6 +534,35 @@ function renderGroups(){
         });
 
         card.appendChild(del);
+        area.appendChild(card);
+    });
+}
+
+function renderSortedData(){
+    const area = document.getElementById("sortedDataList");
+    if(!area) return;
+    area.innerHTML = "";
+
+    const validGroups = groups.filter(g=>g.values.length);
+    if(!validGroups.length){
+        area.innerHTML = '<p class="small">データが入力されていません。</p>';
+        return;
+    }
+
+    validGroups.forEach((group,index)=>{
+        const card = document.createElement("div");
+        card.className = "group-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = (group.name || ("グループ "+(index+1))) + "（"+group.values.length+"個）";
+        card.appendChild(heading);
+
+        const values = document.createElement("p");
+        values.style.margin = "0";
+        values.style.lineHeight = "1.9";
+        values.style.whiteSpace = "normal";
+        values.textContent = [...group.values].sort((a,b)=>a-b).join("、");
+        card.appendChild(values);
         area.appendChild(card);
     });
 }
@@ -1170,6 +1208,7 @@ function axisNumberFormat(step){
 
 function draw(){
     syncInputs();
+    renderSortedData();
 
     const valid = groups.filter(g=>g.values.length);
     updateStatistics();
@@ -1188,13 +1227,10 @@ function draw(){
 
     const all = valid.flatMap(g=>g.values);
     const traces = [];
-    let dotYMin = Infinity;
-    let dotYMax = -Infinity;
 
     if(type==="box"){
         valid.forEach((g,i)=>{
             traces.push({
-                x:g.values.map(()=>g.name),
                 y:g.values,
                 type:"box",
                 name:g.name,
@@ -1241,17 +1277,74 @@ function draw(){
             });
         });
 
-    }else if(type==="hist"){
+    }else if(type==="hist"||type==="relative"||type==="cumulative"){
         const bins = sharedBins(all);
+        const centers = Array.from({length:bins.count},(_,j)=>bins.start+(j+.5)*bins.size);
 
         valid.forEach((g,i)=>{
             const counts = histogramCounts(g.values,bins);
-            const centers = counts.map((_,j)=>bins.start+(j+.5)*bins.size);
-            const barWidth = bins.size*.75/valid.length;
+            let plottedValues = counts;
+
+            if(type==="relative"){
+                plottedValues = counts.map(count=>count/g.values.length);
+            }else if(type==="cumulative"){
+                let running = 0;
+                plottedValues = [0,...counts.map(count=>(running+=count))];
+            }
+
+            if(type==="cumulative"){
+                const upperBoundaries = [bins.start,...counts.map((_,j)=>bins.start+(j+1)*bins.size)];
+
+                traces.push({
+                    x:upperBoundaries,
+                    y:plottedValues,
+                    type:"scatter",
+                    mode:"lines+markers",
+                    name:g.name,
+                    line:{color:colors[i%colors.length],width:2.5,dash:lineStyles[i%lineStyles.length]},
+                    marker:{color:colors[i%colors.length],symbol:markerSymbols[i%markerSymbols.length],size:8},
+                    hovertemplate:g.name+"<br>階級の上端: %{x}<br>累積度数: %{y}<extra></extra>"
+                });
+            }else{
+                const barWidth = bins.size*.75/valid.length;
+
+                traces.push({
+                    x:centers,
+                    y:plottedValues,
+                    type:"bar",
+                    name:g.name,
+                    width:barWidth,
+                    marker:{color:colors[i%colors.length],line:{color:"#263445",width:1}},
+                    hovertemplate:g.name+"<br>階級値: %{x}<br>"+(type==="relative"?"相対度数: %{y:.3f}":"度数: %{y}")+"<extra></extra>"
+                });
+            }
+        });
+
+    }else if(type==="dot"){
+        valid.forEach((g,i)=>{
+            const counts = new Map();
+            const sortedValues = [...g.values].sort((a,b)=>a-b);
+
+            const ys = sortedValues.map(value=>{
+                const key = String(value);
+                const index = counts.get(key) || 0;
+                counts.set(key,index+1);
+
+                const total = sortedValues.filter(v=>v===value).length;
+                const offset = (index-(total-1)/2)*.12;
+
+                return i+offset;
+            });
 
             traces.push({
-                x:centers,y:counts,type:"bar",name:g.name,width:barWidth,
-                marker:{color:colors[i%colors.length],line:{color:"#263445",width:1}}
+                x:sortedValues,
+                y:ys,
+                type:"scatter",
+                mode:"markers",
+                name:g.name,
+                marker:{color:colors[i%colors.length],size:10,line:{color:"#ffffff",width:1}},
+                customdata:sortedValues.map(()=>g.name),
+                hovertemplate:"%{customdata}<br>値: %{x} "+unit+"<extra></extra>"
             });
         });
 
@@ -1289,51 +1382,6 @@ function draw(){
                 hovertemplate:g.name+"<br>%{x}日目: %{y} "+unit+"<extra></extra>"
             });
         });
-
-    }else if(type==="dot"){
-        // 同じ値のデータは縦方向に積み上げ、1つ1つのデータを点で表示
-        valid.forEach((g,i)=>{
-            const totals = new Map();
-
-            g.values.forEach(v=>{
-                const key = String(v);
-                totals.set(key,(totals.get(key)||0)+1);
-            });
-
-            const seen = new Map();
-            const x = [];
-            const y = [];
-
-            g.values.forEach(v=>{
-                const key = String(v);
-                const count = totals.get(key);
-                const index = seen.get(key)||0;
-                seen.set(key,index+1);
-
-                x.push(v);
-
-                const dotY = i+(index-(count-1)/2)*0.12;
-                y.push(dotY);
-
-                dotYMin = Math.min(dotYMin,dotY);
-                dotYMax = Math.max(dotYMax,dotY);
-            });
-
-            traces.push({
-                x,
-                y,
-                type:"scatter",
-                mode:"markers",
-                name:g.name,
-                marker:{
-                    color:colors[i%colors.length],
-                    size:10,
-                    opacity:0.85,
-                    line:{color:"#ffffff",width:1}
-                },
-                hovertemplate:g.name+"<br>値: %{x} "+unit+"<extra></extra>"
-            });
-        });
     }
 
     const layout = {
@@ -1342,9 +1390,13 @@ function draw(){
         legend:{orientation:"h",y:-.25},
         bargap:.18,
         bargroupgap:.12,
-        xaxis:{title:(type==="mean"?"グループ":(type==="line"?"日数":unit)),zeroline:false,automargin:true},
+        xaxis:{
+            title:(type==="mean"?"グループ":(type==="line"?"日数":unit)),
+            zeroline:false,
+            automargin:true
+        },
         yaxis:{
-            title:(type==="box"||type==="mean"?unit:"度数"),
+            title:(type==="box"||type==="mean"||type==="dot"?unit:(type==="relative"?"相対度数":(type==="cumulative"?"累積度数":"度数"))),
             rangemode:"tozero",
             zeroline:false,
             automargin:true
@@ -1358,6 +1410,7 @@ function draw(){
         if(axisMode==="zero"){
             const min = Math.min(...all);
             const max = Math.max(...all);
+
             layout.yaxis.range = [
                 Math.min(0,min),
                 max+(max-Math.min(0,min))*.06 || 1
@@ -1370,24 +1423,49 @@ function draw(){
         layout.xaxis.title = "グループ";
     }
 
-    if(type==="hist"||type==="frequency"){
+    if(type==="hist"||type==="relative"||type==="cumulative"){
         const bins = sharedBins(all);
 
         layout.xaxis.title = unit;
-        layout.yaxis.title = "度数";
+        layout.xaxis.range = [bins.start,bins.end];
+        layout.xaxis.tickmode = "linear";
+        layout.xaxis.tick0 = bins.start;
+        layout.xaxis.dtick = bins.size;
+        layout.xaxis.tickformat = axisNumberFormat(bins.size);
 
-        if(type==="hist"){
+        if(type==="hist"||type==="relative"){
             layout.barmode = "group";
-            layout.xaxis.range = [bins.start,bins.end];
-            layout.xaxis.tickmode = "linear";
-            layout.xaxis.tick0 = bins.start;
-            layout.xaxis.dtick = bins.size;
-            layout.xaxis.tickformat = axisNumberFormat(bins.size);
+            layout.yaxis.rangemode = "tozero";
+            layout.yaxis.title = type==="relative"?"相対度数":"度数";
+        }else{
+            layout.yaxis.title = "累積度数";
+            layout.yaxis.rangemode = "tozero";
         }
+    }
+
+    if(type==="dot"){
+        const dotYValues = valid.map((_,i)=>i);
+
+        layout.xaxis.title = unit;
+        layout.xaxis.range = paddedRange(all);
+        layout.yaxis.title = "グループ";
+        layout.yaxis.tickmode = "array";
+        layout.yaxis.tickvals = dotYValues;
+        layout.yaxis.ticktext = valid.map(g=>g.name);
+
+        const dotYs = traces.flatMap(trace=>trace.y || []);
+        layout.yaxis.range = dotYs.length
+            ? [Math.min(...dotYs)-.25,Math.max(...dotYs)+.25]
+            : [-.6,Math.max(.6,valid.length-.4)];
+
+        layout.yaxis.autorange = false;
+        layout.yaxis.showgrid = false;
+        layout.yaxis.zeroline = false;
     }
 
     if(type==="line"){
         const maxDays = Math.max(...valid.map(g=>g.values.length));
+
         layout.xaxis.title = "日数（1日目から順番に表示）";
         layout.xaxis.range = [0.5,maxDays+0.5];
         layout.xaxis.tickmode = "linear";
@@ -1401,22 +1479,6 @@ function draw(){
     }
 
     if(type==="mean") layout.xaxis.title = "グループ";
-
-    if(type==="dot"){
-        const range = paddedRange(all);
-
-        layout.xaxis.title = unit;
-        layout.xaxis.range = range;
-
-        layout.yaxis.title = "グループ";
-        layout.yaxis.range = [dotYMin-0.25,dotYMax+0.25];
-        layout.yaxis.tickmode = "array";
-        layout.yaxis.tickvals = valid.map((g,i)=>i);
-        layout.yaxis.ticktext = valid.map(g=>g.name);
-        layout.yaxis.showgrid = false;
-        layout.yaxis.zeroline = false;
-        layout.yaxis.rangemode = "normal";
-    }
 
     Plotly.newPlot(chart,traces,layout,{responsive:true,displaylogo:false});
 }
@@ -1434,13 +1496,13 @@ function savePNG(){
     }
 
     const chartType = document.getElementById("chartType").value;
-    const isWideChart = chartType==="line" || chartType==="dot";
+    const isLargeChart = chartType==="line" || chartType==="dot";
 
     Plotly.downloadImage(chart,{
         format:"png",
         filename:"数学統計グラフ",
-        width:isWideChart?1800:1200,
-        height:isWideChart?1000:800
+        width:isLargeChart?1800:1200,
+        height:isLargeChart?1000:800
     });
 }
 
