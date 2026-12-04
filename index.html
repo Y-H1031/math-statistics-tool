@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1089,27 +1088,49 @@ async function loadSharedCode(){
 
 /* 統計量 */
 
-function quantile(sorted,p){
+// 中央値を求める（配列は昇順であること）
+function medianOf(sorted){
     if(!sorted.length) return NaN;
-    const index = (sorted.length-1)*p;
-    const lo = Math.floor(index);
-    const hi = Math.ceil(index);
-    return sorted[lo]+(sorted[hi]-sorted[lo])*(index-lo);
+    const mid = Math.floor(sorted.length/2);
+    if(sorted.length%2===1) return sorted[mid];
+    return (sorted[mid-1]+sorted[mid])/2;
 }
 
+// 中学校数学の方式：中央値で前半・後半に分け、奇数個なら中央値を除く
 function getStats(values){
     const sorted = [...values].sort((a,b)=>a-b);
     if(!sorted.length) return null;
 
+    const n = sorted.length;
+    const mid = Math.floor(n/2);
+    const median = medianOf(sorted);
+
+    let lowerHalf, upperHalf;
+    if(n%2===0){
+        lowerHalf = sorted.slice(0,mid);
+        upperHalf = sorted.slice(mid);
+    }else{
+        // 1個だけのデータでは前半・後半が空になるため、四分位数を中央値とする
+        lowerHalf = sorted.slice(0,mid);
+        upperHalf = sorted.slice(mid+1);
+        if(n===1){
+            lowerHalf = sorted;
+            upperHalf = sorted;
+        }
+    }
+
+    const q1 = medianOf(lowerHalf);
+    const q3 = medianOf(upperHalf);
+
     return {
-        n:sorted.length,
+        n,
         min:sorted[0],
-        q1:quantile(sorted,.25),
-        median:quantile(sorted,.5),
-        q3:quantile(sorted,.75),
-        iqr:quantile(sorted,.75)-quantile(sorted,.25),
-        max:sorted[sorted.length-1],
-        mean:sorted.reduce((a,b)=>a+b,0)/sorted.length
+        q1,
+        median,
+        q3,
+        iqr:q3-q1,
+        max:sorted[n-1],
+        mean:sorted.reduce((a,b)=>a+b,0)/n
     };
 }
 
@@ -1230,19 +1251,25 @@ function draw(){
 
     if(type==="box"){
         valid.forEach((g,i)=>{
+            const stats = getStats(g.values);
+
+            // 中学校方式で計算した四分位数と、最小値・最大値を箱ひげ図に直接渡す
+            // 外れ値を分離せず、ひげの端を必ず最小値・最大値にする
             traces.push({
-                y:g.values,
+                x:[g.name],
+                q1:[stats.q1],
+                median:[stats.median],
+                q3:[stats.q3],
+                lowerfence:[stats.min],
+                upperfence:[stats.max],
                 type:"box",
                 name:g.name,
-                boxpoints:"outliers",
+                boxpoints:false,
                 marker:{color:colors[i%colors.length]},
-                // 箱の輪郭と中央値の線を濃い色・太めにして視認性を確保
                 line:{color:"#111827",width:3},
                 fillcolor:colors[i%colors.length],
                 opacity:.78
             });
-
-            const stats = getStats(g.values);
 
             // 中央値を箱の上に独立した太い横線として重ねて、必ず見えるようにする
             traces.push({
