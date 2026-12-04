@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -11,7 +12,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;font-family:Meiryo,sans-serif;background:#f4f6f9;color:#253247}
-.container{max-width:1150px;margin:auto}
+.container{max-width:1250px;margin:auto}
 header{margin-bottom:22px}
 h1{margin:0 0 8px;font-size:27px}
 h2{font-size:19px;margin:0 0 14px}
@@ -36,11 +37,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .group-card{border:1px solid #dbe3ed;border-radius:9px;padding:14px;margin:12px 0}
 .group-card h3{margin:0 0 10px}
 .group-card textarea{margin-top:8px}
+.chart-grid{display:grid;grid-template-columns:1fr;gap:16px}
+.chart-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chart-card{border:1px solid #dbe3ed;border-radius:9px;padding:12px;min-width:0}
+.chart-card h3{margin:0 0 8px}
 .chart-area{width:100%;min-height:430px}
-.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.chart-card{min-width:0;border:1px solid #dbe3ed;border-radius:9px;padding:10px}
-.chart-card h3{margin:4px 8px 0}
-.chart-card .chart-area{min-height:430px}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{border:1px solid #dbe3ed;padding:9px;text-align:center;white-space:nowrap}
@@ -61,12 +62,14 @@ th{background:#eef2f7}
 .save-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .save-actions button{margin:0}
 .current-selection{padding:10px 12px;background:#f1f5f9;border-radius:8px;margin:12px 0;font-size:14px}
+.analysis-text{font-size:14px;line-height:1.8;margin:10px 0}
+@media(max-width:800px){
+ .chart-grid.two{grid-template-columns:1fr}
+}
 @media(max-width:650px){
  body{padding:10px}
  .panel{padding:14px}
  .chart-area{min-height:360px}
- .chart-grid{grid-template-columns:1fr}
- .chart-card .chart-area{min-height:360px}
  .row{align-items:stretch}
  button{margin:4px 2px}
  .auth-panel{margin:20px auto}
@@ -194,17 +197,30 @@ th{background:#eef2f7}
 
 <section class="panel">
 <h2>④ グラフの設定</h2>
+
 <div class="row">
 <div class="field">
 <label for="title">グラフのタイトル</label>
 <input id="title" value="グループ比較">
 </div>
+
 <div class="field">
 <label for="unit">横軸・縦軸の単位</label>
 <input id="unit" value="値">
 </div>
+
 <div class="field">
-<label for="chartType">グラフの種類</label>
+<label for="displayMode">グラフの表示方法</label>
+<select id="displayMode">
+<option value="one">1種類のグラフを表示</option>
+<option value="two">2種類のグラフを並べて表示</option>
+</select>
+</div>
+</div>
+
+<div class="row" style="margin-top:12px">
+<div class="field">
+<label for="chartType">左側・1つ目のグラフ</label>
 <select id="chartType">
 <option value="box">箱ひげ図</option>
 <option value="hist">ヒストグラム</option>
@@ -215,25 +231,12 @@ th{background:#eef2f7}
 <option value="line">日ごとの折れ線グラフ</option>
 </select>
 </div>
-<div class="field">
-<label for="boxAxis">箱ひげ図の縦軸</label>
-<select id="boxAxis">
-<option value="auto">自動調整</option>
-<option value="zero">0から始める</option>
-</select>
-</div>
-<div class="field">
-<label for="displayMode">グラフの表示数</label>
-<select id="displayMode">
-<option value="one">1種類のグラフ</option>
-<option value="two">2種類のグラフを並べて表示</option>
-</select>
-</div>
-<div class="field" id="secondChartTypeField">
-<label for="secondChartType">右側のグラフの種類</label>
+
+<div class="field" id="secondChartSetting">
+<label for="secondChartType">右側・2つ目のグラフ</label>
 <select id="secondChartType">
 <option value="box">箱ひげ図</option>
-<option value="hist" selected>ヒストグラム</option>
+<option value="hist">ヒストグラム</option>
 <option value="relative">相対度数</option>
 <option value="cumulative">累積相対度数</option>
 <option value="dot">ドットプロット</option>
@@ -241,9 +244,19 @@ th{background:#eef2f7}
 <option value="line">日ごとの折れ線グラフ</option>
 </select>
 </div>
+
+<div class="field" id="boxAxisSetting">
+<label for="boxAxis">箱ひげ図の縦軸</label>
+<select id="boxAxis">
+<option value="auto">自動調整</option>
+<option value="zero">0から始める</option>
+</select>
 </div>
+</div>
+
 <div class="note">
-箱ひげ図の縦軸は「自動調整」と「0から始める」を切り替えられます。
+2種類表示では、左右に別々のグラフを表示します。
+画面が狭い場合は上下に並びます。グラフ同士が重なることはありません。
 </div>
 </section>
 
@@ -263,18 +276,20 @@ th{background:#eef2f7}
 
 <section class="panel">
 <h2>⑦ グラフ</h2>
-<div class="chart-grid">
-<div class="chart-card" id="firstChartCard">
-<h3>グラフ①</h3>
+
+<div id="chartGrid" class="chart-grid">
+<div class="chart-card">
+<h3>1つ目のグラフ</h3>
 <div id="chart" class="chart-area"></div>
 </div>
-<div class="chart-card hidden" id="secondChartCard">
-<h3>グラフ②</h3>
+
+<div id="secondChartCard" class="chart-card hidden">
+<h3>2つ目のグラフ</h3>
 <div id="chart2" class="chart-area"></div>
 </div>
 </div>
+
 <button class="green" onclick="savePNG()">グラフをPNGで保存</button>
-<p class="small">2種類表示では、同じデータを使った2つのグラフを左右に分けて表示します。</p>
 </section>
 
 <section class="panel">
@@ -300,10 +315,10 @@ th{background:#eef2f7}
 </section>
 
 <section class="panel">
-<h2>⑨ グループの比較分析</h2>
-<p class="small">最初にデータが入力されているグループを基準に、各グループの違いを比べます。数値の差を示すもので、統計的な有意差を判定するものではありません。</p>
-<div id="comparisonAnalysis" class="table-wrap">
-<p class="small">2つ以上のグループにデータを入力すると、比較分析が表示されます。</p>
+<h2>⑨ グループ間の比較分析</h2>
+<p class="small">最初のデータがあるグループを基準に、平均値・中央値・範囲・四分位範囲の違いを確認します。</p>
+<div id="comparisonAnalysis">
+<p class="small">データを入力すると比較分析が表示されます。</p>
 </div>
 </section>
 
@@ -520,13 +535,31 @@ function requireLogin(){
 /* データ入力 */
 
 function parseValues(text){
-    const tokens = text.trim().split(/[\s,、，]+/).filter(v=>v!=="");
+    /*
+      実際の改行だけでなく、文字列として入力された
+      \n、\r\n、\r にも対応する。
+    */
+    const normalized = String(text)
+        .replace(/\\r\\n|\\n|\\r/g,"\n")
+        .replace(/\r\n?/g,"\n");
+
+    const tokens = normalized
+        .split(/[\s,、，]+/)
+        .filter(v=>v.trim()!=="");
+
     if(!tokens.length) return [];
-    return tokens.map(Number).filter(Number.isFinite);
+
+    return tokens
+        .map(Number)
+        .filter(Number.isFinite);
 }
 
 function addGroup(name,values){
-    groups.push({id:"g"+Date.now()+Math.random(),name,values});
+    groups.push({
+        id:"g"+Date.now()+Math.random(),
+        name,
+        values
+    });
     renderGroups();
     renderSortedData();
 }
@@ -553,7 +586,11 @@ function renderGroups(){
 
         const nameInput = document.createElement("input");
         nameInput.value = group.name;
-        nameInput.addEventListener("input",()=>{group.name=nameInput.value;renderSortedData();});
+        nameInput.addEventListener("input",()=>{
+            group.name = nameInput.value;
+            renderSortedData();
+            updateComparisonAnalysis();
+        });
         card.appendChild(nameInput);
 
         const dataLabel = document.createElement("label");
@@ -563,12 +600,20 @@ function renderGroups(){
         const dataInput = document.createElement("textarea");
         dataInput.placeholder = "例：120 130 140 150";
         dataInput.value = group.values.join("\n");
-        dataInput.addEventListener("input",()=>{group.values=parseValues(dataInput.value);renderSortedData();});
+
+        dataInput.addEventListener("input",()=>{
+            group.values = parseValues(dataInput.value);
+            renderSortedData();
+            updateStatistics();
+            updateComparisonAnalysis();
+        });
+
         card.appendChild(dataInput);
 
         const del = document.createElement("button");
         del.className = "danger";
         del.textContent = "このグループを削除";
+
         del.addEventListener("click",()=>{
             groups = groups.filter(g=>g.id!==group.id);
             renderGroups();
@@ -583,9 +628,11 @@ function renderGroups(){
 function renderSortedData(){
     const area = document.getElementById("sortedDataList");
     if(!area) return;
+
     area.innerHTML = "";
 
     const validGroups = groups.filter(g=>g.values.length);
+
     if(!validGroups.length){
         area.innerHTML = '<p class="small">データが入力されていません。</p>';
         return;
@@ -605,6 +652,7 @@ function renderSortedData(){
         values.style.whiteSpace = "normal";
         values.textContent = [...group.values].sort((a,b)=>a-b).join("、");
         card.appendChild(values);
+
         area.appendChild(card);
     });
 }
@@ -614,8 +662,12 @@ function syncInputs(){
 
     cards.forEach((card,i)=>{
         if(!groups[i]) return;
-        groups[i].values = parseValues(card.querySelector("textarea").value);
-        groups[i].name = card.querySelector("input").value;
+
+        const textarea = card.querySelector("textarea");
+        const input = card.querySelector("input");
+
+        groups[i].values = parseValues(textarea.value);
+        groups[i].name = input.value;
     });
 }
 
@@ -629,14 +681,23 @@ function getCurrentData(){
         boxAxis:document.getElementById("boxAxis").value,
         displayMode:document.getElementById("displayMode").value,
         secondChartType:document.getElementById("secondChartType").value,
-        groups:groups.map(g=>({name:g.name,values:[...g.values]}))
+        groups:groups.map(g=>({
+            name:g.name,
+            values:[...g.values]
+        }))
     };
 }
+
+/* データ読み込み */
 
 function setData(data){
     if(!data || !Array.isArray(data.groups)){
         throw new Error("データの形式が正しくありません。");
     }
+
+    const settings = data.settings && typeof data.settings==="object"
+        ? data.settings
+        : {};
 
     groups = [];
 
@@ -646,6 +707,7 @@ function setData(data){
         }
 
         const vals = g.values.map(Number);
+
         if(vals.some(v=>!Number.isFinite(v))){
             throw new Error("数値以外のデータが含まれています。");
         }
@@ -659,14 +721,24 @@ function setData(data){
 
     document.getElementById("title").value = data.title || "グループ比較";
     document.getElementById("unit").value = data.unit || "値";
-    document.getElementById("chartType").value = (data.chartType === "frequency" ? "line" : (data.chartType || "box"));
-    document.getElementById("boxAxis").value = data.boxAxis || "auto";
-    const settings = data.settings || {};
-    document.getElementById("displayMode").value = data.displayMode || settings.displayMode || "one";
-    document.getElementById("secondChartType").value = data.secondChartType || settings.secondChartType || "hist";
-    updateSecondChartSettingVisibility();
+
+    const chartType = data.chartType || settings.chartType || "box";
+    const boxAxis = data.boxAxis || settings.boxAxis || "auto";
+    const displayMode = data.displayMode || settings.displayMode || "one";
+    const secondChartType = data.secondChartType || settings.secondChartType || "hist";
+
+    document.getElementById("chartType").value =
+        chartType==="frequency" ? "line" : chartType;
+
+    document.getElementById("boxAxis").value = boxAxis;
+    document.getElementById("displayMode").value =
+        displayMode==="two" ? "two" : "one";
+
+    document.getElementById("secondChartType").value =
+        secondChartType==="frequency" ? "line" : secondChartType;
 
     renderGroups();
+    updateDisplayMode();
     draw();
 }
 
@@ -689,7 +761,10 @@ async function loadCode(){
         url.searchParams.set("v",Date.now());
 
         const response = await fetch(url.toString(),{cache:"no-store"});
-        if(!response.ok) throw new Error("datasets.jsonを取得できません。");
+
+        if(!response.ok){
+            throw new Error("datasets.jsonを取得できません。");
+        }
 
         const db = await response.json();
 
@@ -698,8 +773,10 @@ async function loadCode(){
         }
 
         setData(db[code]);
+
         currentSavedId = null;
         document.getElementById("saveTitle").value = db[code].title || "";
+
         updateSaveSelection();
 
         showMessage("codeMessage","データを読み込みました。","success");
@@ -744,7 +821,7 @@ function updateSaveSelection(){
     }
 }
 
-/* 新規登録：必ず新しいレコードを作成 */
+/* 新規登録 */
 
 async function saveNew(){
     if(!requireLogin()) return;
@@ -779,7 +856,7 @@ async function saveNew(){
     }
 }
 
-/* 内容更新：読み込み中の自分のデータだけ更新 */
+/* 内容更新 */
 
 async function updateCurrent(){
     if(!requireLogin()) return;
@@ -805,7 +882,10 @@ async function updateCurrent(){
             .maybeSingle();
 
         if(error) throw error;
-        if(!data) throw new Error("更新対象が見つかりません。保存データ一覧から再度読み込んでください。");
+
+        if(!data){
+            throw new Error("更新対象が見つかりません。保存データ一覧から再度読み込んでください。");
+        }
 
         showMessage("saveMessage","データの内容を更新しました。","success");
         await loadSavedList();
@@ -816,7 +896,7 @@ async function updateCurrent(){
     }
 }
 
-/* 共有時の保存：保存済みなら更新、未保存なら新規登録 */
+/* 共有時の保存 */
 
 async function saveForSharing(){
     if(!requireLogin()) return null;
@@ -835,6 +915,7 @@ async function saveForSharing(){
 
             if(error) throw error;
             if(!data) throw new Error("保存対象が見つかりません。");
+
         }else{
             const {data,error} = await sbClient
                 .from("stat_datasets")
@@ -848,6 +929,7 @@ async function saveForSharing(){
                 .single();
 
             if(error) throw error;
+
             currentSavedId = data.id;
             updateSaveSelection();
         }
@@ -936,15 +1018,10 @@ async function loadSavedList(){
 function loadOwnData(item){
     if(!requireLogin()) return;
 
-    const settings = item.settings || {};
-
     setData({
         title:item.title,
         unit:item.unit,
-        chartType:settings.chartType || "box",
-        boxAxis:settings.boxAxis || "auto",
-        displayMode:settings.displayMode || "one",
-        secondChartType:settings.secondChartType || "hist",
+        settings:item.settings || {},
         groups:item.groups
     });
 
@@ -952,7 +1029,12 @@ function loadOwnData(item){
     document.getElementById("saveTitle").value = item.title;
 
     updateSaveSelection();
-    showMessage("saveMessage","保存データを読み込みました。内容を変更したら「読み込み中のデータを更新」を押してください。","success");
+
+    showMessage(
+        "saveMessage",
+        "保存データを読み込みました。内容を変更したら「読み込み中のデータを更新」を押してください。",
+        "success"
+    );
 }
 
 /* 共有コード生成 */
@@ -963,7 +1045,11 @@ function generateShareCode(){
     crypto.getRandomValues(random);
 
     let code = "";
-    for(let i=0;i<5;i++) code += chars[random[i]%chars.length];
+
+    for(let i=0;i<5;i++){
+        code += chars[random[i]%chars.length];
+    }
+
     return code;
 }
 
@@ -1029,6 +1115,7 @@ async function publishCurrent(){
             result.appendChild(explanation);
 
             area.appendChild(result);
+
             showMessage("shareMessage","共有コードを発行しました。","success");
             return;
         }
@@ -1110,30 +1197,34 @@ async function loadSharedCode(){
     showMessage("shareLoadMessage","共有データを検索しています...");
 
     try{
-        const {data,error} = await sbClient.rpc("get_shared_dataset",{p_code:code});
+        const {data,error} = await sbClient.rpc(
+            "get_shared_dataset",
+            {p_code:code}
+        );
+
         if(error) throw error;
 
         if(!data){
             throw new Error("共有データが見つかりません。コードを確認してください。");
         }
 
-        const settings = data.settings || {};
-
         setData({
             title:data.title,
             unit:data.unit,
-            chartType:settings.chartType || "box",
-            boxAxis:settings.boxAxis || "auto",
-            displayMode:settings.displayMode || "one",
-            secondChartType:settings.secondChartType || "hist",
+            settings:data.settings || {},
             groups:data.groups
         });
 
         currentSavedId = null;
         document.getElementById("saveTitle").value = data.title || "";
+
         updateSaveSelection();
 
-        showMessage("shareLoadMessage","共有データを読み込みました。閲覧専用です。自分のデータとして残す場合は「新しいデータとして登録」を使用してください。","success");
+        showMessage(
+            "shareLoadMessage",
+            "共有データを読み込みました。閲覧専用です。自分のデータとして残す場合は「新しいデータとして登録」を使用してください。",
+            "success"
+        );
 
     }catch(error){
         console.error(error);
@@ -1143,31 +1234,39 @@ async function loadSharedCode(){
 
 /* 統計量 */
 
-// 中央値を求める（配列は昇順であること）
 function medianOf(sorted){
     if(!sorted.length) return NaN;
+
     const mid = Math.floor(sorted.length/2);
-    if(sorted.length%2===1) return sorted[mid];
+
+    if(sorted.length%2===1){
+        return sorted[mid];
+    }
+
     return (sorted[mid-1]+sorted[mid])/2;
 }
 
-// 中学校数学の方式：中央値で前半・後半に分け、奇数個なら中央値を除く
+/* 中学校数学の方式：中央値で前半・後半に分け、奇数個なら中央値を除く */
+
 function getStats(values){
     const sorted = [...values].sort((a,b)=>a-b);
+
     if(!sorted.length) return null;
 
     const n = sorted.length;
     const mid = Math.floor(n/2);
     const median = medianOf(sorted);
 
-    let lowerHalf, upperHalf;
+    let lowerHalf;
+    let upperHalf;
+
     if(n%2===0){
         lowerHalf = sorted.slice(0,mid);
         upperHalf = sorted.slice(mid);
     }else{
-        // 1個だけのデータでは前半・後半が空になるため、四分位数を中央値とする
         lowerHalf = sorted.slice(0,mid);
         upperHalf = sorted.slice(mid+1);
+
         if(n===1){
             lowerHalf = sorted;
             upperHalf = sorted;
@@ -1185,6 +1284,7 @@ function getStats(values){
         q3,
         iqr:q3-q1,
         max:sorted[n-1],
+        range:sorted[n-1]-sorted[0],
         mean:sorted.reduce((a,b)=>a+b,0)/n
     };
 }
@@ -1200,8 +1300,15 @@ function updateStatistics(){
         const tr = document.createElement("tr");
 
         [
-            g.name,s.n,s.min,s.q1.toFixed(2),s.median.toFixed(2),
-            s.q3.toFixed(2),s.iqr.toFixed(2),s.max,s.mean.toFixed(2)
+            g.name,
+            s.n,
+            s.min,
+            s.q1.toFixed(2),
+            s.median.toFixed(2),
+            s.q3.toFixed(2),
+            s.iqr.toFixed(2),
+            s.max,
+            s.mean.toFixed(2)
         ].forEach(v=>{
             const td = document.createElement("td");
             td.textContent = v;
@@ -1212,89 +1319,85 @@ function updateStatistics(){
     });
 }
 
-function formatDifference(value){
-    if(Math.abs(value)<0.0000001) return "±0.00";
-    return (value>0?"+":"")+value.toFixed(2);
-}
-
-function formatCountDifference(value){
-    if(value===0) return "±0";
-    return (value>0?"+":"")+value;
-}
+/* グループ間の比較分析 */
 
 function updateComparisonAnalysis(){
     const area = document.getElementById("comparisonAnalysis");
-    const valid = groups.filter(g=>g.values.length);
+    if(!area) return;
+
     area.innerHTML = "";
 
+    const valid = groups
+        .map(g=>({group:g,stats:getStats(g.values)}))
+        .filter(item=>item.stats);
+
     if(valid.length<2){
-        area.innerHTML = '<p class="small">2つ以上のグループにデータを入力すると、比較分析が表示されます。</p>';
+        area.innerHTML = '<p class="small">比較分析には、2つ以上のグループにデータを入力してください。</p>';
         return;
     }
 
-    const reference = valid[0];
-    const base = getStats(reference.values);
-    const baseRange = base.max-base.min;
+    const base = valid[0];
+    const heading = document.createElement("p");
+    heading.className = "analysis-text";
+    heading.textContent = "基準："+base.group.name+"（最初にデータが入力されているグループ）";
+    area.appendChild(heading);
+
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "table-wrap";
+
     const table = document.createElement("table");
     const thead = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    ["グループ（基準："+reference.name+"）","データ数の差","平均値の差","中央値の差","範囲の差","四分位範囲の差","比較コメント"].forEach(label=>{
+    const headerRow = document.createElement("tr");
+
+    [
+        "比較するグループ",
+        "平均値の差",
+        "中央値の差",
+        "範囲の差",
+        "四分位範囲の差"
+    ].forEach(label=>{
         const th = document.createElement("th");
         th.textContent = label;
-        headRow.appendChild(th);
+        headerRow.appendChild(th);
     });
-    thead.appendChild(headRow);
+
+    thead.appendChild(headerRow);
     table.appendChild(thead);
 
     const tbody = document.createElement("tbody");
-    valid.forEach((group,index)=>{
-        const stats = getStats(group.values);
-        const range = stats.max-stats.min;
-        const differences = {
-            n:stats.n-base.n,
-            mean:stats.mean-base.mean,
-            median:stats.median-base.median,
-            range:range-baseRange,
-            iqr:stats.iqr-base.iqr
-        };
-        let comment;
-        if(index===0){
-            comment = "比較の基準となるグループです。";
-        }else{
-            const meanText = Math.abs(differences.mean)<0.0000001
-                ? "平均値は基準と同じ"
-                : "平均値は基準より"+(differences.mean>0?"高い":"低い");
-            const medianText = Math.abs(differences.median)<0.0000001
-                ? "中央値は基準と同じ"
-                : "中央値は基準より"+(differences.median>0?"高い":"低い");
-            const spreadText = Math.abs(differences.iqr)<0.0000001
-                ? "四分位範囲は同じ"
-                : "四分位範囲は基準より"+(differences.iqr>0?"大きい":"小さい");
-            comment = meanText+"。"+medianText+"。"+spreadText+"。";
-        }
 
-        const row = document.createElement("tr");
-        [
-            group.name,
-            index===0?"基準":formatCountDifference(differences.n),
-            index===0?"基準":formatDifference(differences.mean),
-            index===0?"基準":formatDifference(differences.median),
-            index===0?"基準":formatDifference(differences.range),
-            index===0?"基準":formatDifference(differences.iqr),
-            comment
-        ].forEach(value=>{
+    valid.forEach((item,index)=>{
+        if(index===0) return;
+
+        const s = item.stats;
+        const b = base.stats;
+
+        const differences = [
+            item.group.name,
+            (s.mean-b.mean).toFixed(2),
+            (s.median-b.median).toFixed(2),
+            (s.range-b.range).toFixed(2),
+            (s.iqr-b.iqr).toFixed(2)
+        ];
+
+        const tr = document.createElement("tr");
+
+        differences.forEach(value=>{
             const td = document.createElement("td");
             td.textContent = value;
-            row.appendChild(td);
+            tr.appendChild(td);
         });
-        tbody.appendChild(row);
+
+        tbody.appendChild(tr);
     });
+
     table.appendChild(tbody);
-    area.appendChild(table);
+    tableWrap.appendChild(table);
+    area.appendChild(tableWrap);
 
     const note = document.createElement("p");
     note.className = "small";
-    note.textContent = "差は『各グループ－基準グループ』で計算しています。範囲は最大値－最小値です。プラスは基準より大きいこと、マイナスは小さいことを表します。";
+    note.textContent = "※差は「比較するグループ－基準グループ」です。正の値は基準より大きく、負の値は基準より小さいことを表します。";
     area.appendChild(note);
 }
 
@@ -1321,6 +1424,7 @@ function niceStep(rawStep){
     const fraction = rawStep/power;
 
     let niceFraction;
+
     if(fraction<=1) niceFraction=1;
     else if(fraction<=2) niceFraction=2;
     else if(fraction<=5) niceFraction=5;
@@ -1338,13 +1442,22 @@ function sharedBins(allValues){
         max+=.5;
     }
 
-    const targetCount = Math.min(10,Math.max(5,Math.ceil(Math.sqrt(allValues.length))));
+    const targetCount = Math.min(
+        10,
+        Math.max(5,Math.ceil(Math.sqrt(allValues.length)))
+    );
+
     const step = niceStep((max-min)/targetCount);
     const start = Math.floor(min/step)*step;
     const end = Math.ceil(max/step)*step;
     const count = Math.max(1,Math.round((end-start)/step));
 
-    return {start,size:step,count,end:start+count*step};
+    return {
+        start,
+        size:step,
+        count,
+        end:start+count*step
+    };
 }
 
 function histogramCounts(values,bins){
@@ -1352,8 +1465,12 @@ function histogramCounts(values,bins){
 
     values.forEach(v=>{
         let i = Math.floor((v-bins.start)/bins.size);
+
         if(i===bins.count) i--;
-        if(i>=0 && i<bins.count) counts[i]++;
+
+        if(i>=0 && i<bins.count){
+            counts[i]++;
+        }
     });
 
     return counts;
@@ -1362,14 +1479,43 @@ function histogramCounts(values,bins){
 function axisNumberFormat(step){
     if(step>=1) return ",~g";
 
-    const decimalPlaces = Math.min(6,Math.max(1,Math.ceil(-Math.log10(step))+1));
+    const decimalPlaces = Math.min(
+        6,
+        Math.max(1,Math.ceil(-Math.log10(step))+1)
+    );
+
     return ",."+decimalPlaces+"~f";
 }
 
-/* グラフ描画 */
+/* グラフ表示モード */
 
-function drawSingleChart(chart,type){
-    const valid = groups.filter(g=>g.values.length);
+function updateDisplayMode(){
+    const mode = document.getElementById("displayMode").value;
+    const secondCard = document.getElementById("secondChartCard");
+    const secondSetting = document.getElementById("secondChartSetting");
+    const grid = document.getElementById("chartGrid");
+
+    if(mode==="two"){
+        secondCard.classList.remove("hidden");
+        secondSetting.classList.remove("hidden");
+        grid.classList.add("two");
+    }else{
+        secondCard.classList.add("hidden");
+        secondSetting.classList.add("hidden");
+        grid.classList.remove("two");
+
+        const chart2 = document.getElementById("chart2");
+        if(chart2.data){
+            Plotly.purge(chart2);
+        }
+    }
+}
+
+/* 1つのグラフを描画 */
+
+function drawSingleChart(chart,type,valid,title,unit){
+    const all = valid.flatMap(g=>g.values);
+    const traces = [];
 
     if(!valid.length){
         Plotly.purge(chart);
@@ -1377,18 +1523,12 @@ function drawSingleChart(chart,type){
         return;
     }
 
-    const title = document.getElementById("title").value;
-    const unit = document.getElementById("unit").value;
-
-    const all = valid.flatMap(g=>g.values);
-    const traces = [];
+    chart.innerHTML = "";
 
     if(type==="box"){
         valid.forEach((g,i)=>{
             const stats = getStats(g.values);
 
-            // 中学校方式で計算した四分位数と、最小値・最大値を箱ひげ図に直接渡す
-            // 外れ値を分離せず、ひげの端を必ず最小値・最大値にする
             traces.push({
                 x:[g.name],
                 q1:[stats.q1],
@@ -1405,7 +1545,6 @@ function drawSingleChart(chart,type){
                 opacity:.78
             });
 
-            // 中央値を箱の上に独立した太い横線として重ねて、必ず見えるようにする
             traces.push({
                 x:[g.name],
                 y:[stats.median],
@@ -1422,10 +1561,9 @@ function drawSingleChart(chart,type){
                 }
             });
 
-            const meanValue = stats.mean;
             traces.push({
                 x:[g.name],
-                y:[meanValue],
+                y:[stats.mean],
                 type:"scatter",
                 mode:"markers",
                 name:"平均値（×）",
@@ -1442,58 +1580,99 @@ function drawSingleChart(chart,type){
 
     }else if(type==="hist"||type==="relative"||type==="cumulative"){
         const bins = sharedBins(all);
-        const centers = Array.from({length:bins.count},(_,j)=>bins.start+(j+.5)*bins.size);
+        const centers = Array.from(
+            {length:bins.count},
+            (_,j)=>bins.start+(j+.5)*bins.size
+        );
 
         valid.forEach((g,i)=>{
             const counts = histogramCounts(g.values,bins);
             let plottedValues = counts;
+
             if(type==="relative"){
                 plottedValues = counts.map(count=>count/g.values.length);
             }else if(type==="cumulative"){
                 let running = 0;
-                plottedValues = [0,...counts.map(count=>{
-                    running += count;
-                    return running/g.values.length;
-                })];
+
+                plottedValues = [
+                    0,
+                    ...counts.map(count=>{
+                        running += count;
+                        return running/g.values.length;
+                    })
+                ];
             }
 
             if(type==="cumulative"){
-                const upperBoundaries = [bins.start,...counts.map((_,j)=>bins.start+(j+1)*bins.size)];
+                const upperBoundaries = [
+                    bins.start,
+                    ...counts.map((_,j)=>bins.start+(j+1)*bins.size)
+                ];
+
                 traces.push({
-                    x:upperBoundaries,y:plottedValues,type:"scatter",mode:"lines+markers",name:g.name,
-                    line:{color:colors[i%colors.length],width:2.5,dash:lineStyles[i%lineStyles.length]},
-                    marker:{color:colors[i%colors.length],symbol:markerSymbols[i%markerSymbols.length],size:8},
+                    x:upperBoundaries,
+                    y:plottedValues,
+                    type:"scatter",
+                    mode:"lines+markers",
+                    name:g.name,
+                    line:{
+                        color:colors[i%colors.length],
+                        width:2.5,
+                        dash:lineStyles[i%lineStyles.length]
+                    },
+                    marker:{
+                        color:colors[i%colors.length],
+                        symbol:markerSymbols[i%markerSymbols.length],
+                        size:8
+                    },
                     hovertemplate:g.name+"<br>階級の上端: %{x}<br>累積相対度数: %{y:.3f}<extra></extra>"
                 });
+
             }else{
                 const barWidth = bins.size*.75/valid.length;
+
                 traces.push({
-                    x:centers,y:plottedValues,type:"bar",name:g.name,width:barWidth,
-                    marker:{color:colors[i%colors.length],line:{color:"#263445",width:1}},
+                    x:centers,
+                    y:plottedValues,
+                    type:"bar",
+                    name:g.name,
+                    width:barWidth,
+                    marker:{
+                        color:colors[i%colors.length],
+                        line:{color:"#263445",width:1}
+                    },
                     hovertemplate:g.name+"<br>階級値: %{x}<br>"+(type==="relative"?"相対度数: %{y:.3f}":"度数: %{y}")+"<extra></extra>"
                 });
             }
         });
 
     }else if(type==="dot"){
-        let dotYMin = 0;
-        let dotYMax = Math.max(1,valid.length-1);
         valid.forEach((g,i)=>{
             const counts = new Map();
             const sortedValues = [...g.values].sort((a,b)=>a-b);
+
             const ys = sortedValues.map(value=>{
                 const key = String(value);
                 const index = counts.get(key) || 0;
                 counts.set(key,index+1);
+
                 const total = sortedValues.filter(v=>v===value).length;
                 const offset = (index-(total-1)/2)*.12;
-                dotYMin = Math.min(dotYMin,i+offset-.15);
-                dotYMax = Math.max(dotYMax,i+offset+.15);
+
                 return i+offset;
             });
+
             traces.push({
-                x:sortedValues,y:ys,type:"scatter",mode:"markers",name:g.name,
-                marker:{color:colors[i%colors.length],size:10,line:{color:"#ffffff",width:1}},
+                x:sortedValues,
+                y:ys,
+                type:"scatter",
+                mode:"markers",
+                name:g.name,
+                marker:{
+                    color:colors[i%colors.length],
+                    size:10,
+                    line:{color:"#ffffff",width:1}
+                },
                 customdata:sortedValues.map(()=>g.name),
                 hovertemplate:"%{customdata}<br>値: %{x} "+unit+"<extra></extra>"
             });
@@ -1541,9 +1720,17 @@ function drawSingleChart(chart,type){
         legend:{orientation:"h",y:-.25},
         bargap:.18,
         bargroupgap:.12,
-        xaxis:{title:(type==="mean"?"グループ":(type==="line"?"日数":unit)),zeroline:false,automargin:true},
+        xaxis:{
+            title:(type==="mean"?"グループ":(type==="line"?"日数":unit)),
+            zeroline:false,
+            automargin:true
+        },
         yaxis:{
-            title:(type==="box"||type==="mean"||type==="dot"?unit:(type==="relative"?"相対度数":(type==="cumulative"?"累積相対度数":"度数"))),
+            title:(type==="box"||type==="mean"||type==="dot"
+                ?unit
+                :(type==="relative"
+                    ?"相対度数"
+                    :(type==="cumulative"?"累積相対度数":"度数"))),
             rangemode:"tozero",
             zeroline:false,
             automargin:true
@@ -1557,6 +1744,7 @@ function drawSingleChart(chart,type){
         if(axisMode==="zero"){
             const min = Math.min(...all);
             const max = Math.max(...all);
+
             layout.yaxis.range = [
                 Math.min(0,min),
                 max+(max-Math.min(0,min))*.06 || 1
@@ -1571,6 +1759,7 @@ function drawSingleChart(chart,type){
 
     if(type==="hist"||type==="relative"||type==="cumulative"){
         const bins = sharedBins(all);
+
         layout.xaxis.title = unit;
         layout.xaxis.range = [bins.start,bins.end];
         layout.xaxis.tickmode = "linear";
@@ -1593,15 +1782,19 @@ function drawSingleChart(chart,type){
     }
 
     if(type==="dot"){
-        const dotYValues = valid.map((_,i)=>i);
         layout.xaxis.title = unit;
         layout.xaxis.range = paddedRange(all);
         layout.yaxis.title = "グループ";
         layout.yaxis.tickmode = "array";
-        layout.yaxis.tickvals = dotYValues;
+        layout.yaxis.tickvals = valid.map((_,i)=>i);
         layout.yaxis.ticktext = valid.map(g=>g.name);
+
         const dotYs = traces.flatMap(trace=>trace.y || []);
-        layout.yaxis.range = dotYs.length?[Math.min(...dotYs)-.25,Math.max(...dotYs)+.25]:[-.6,Math.max(.6,valid.length-.4)];
+
+        layout.yaxis.range = dotYs.length
+            ? [Math.min(...dotYs)-.25,Math.max(...dotYs)+.25]
+            : [-.6,Math.max(.6,valid.length-.4)];
+
         layout.yaxis.autorange = false;
         layout.yaxis.showgrid = false;
         layout.yaxis.zeroline = false;
@@ -1609,6 +1802,7 @@ function drawSingleChart(chart,type){
 
     if(type==="line"){
         const maxDays = Math.max(...valid.map(g=>g.values.length));
+
         layout.xaxis.title = "日数（1日目から順番に表示）";
         layout.xaxis.range = [0.5,maxDays+0.5];
         layout.xaxis.tickmode = "linear";
@@ -1621,45 +1815,71 @@ function drawSingleChart(chart,type){
         layout.yaxis.rangemode = "normal";
     }
 
-    if(type==="mean") layout.xaxis.title = "グループ";
+    if(type==="mean"){
+        layout.xaxis.title = "グループ";
+    }
 
-    Plotly.newPlot(chart,traces,layout,{responsive:true,displaylogo:false});
+    Plotly.newPlot(
+        chart,
+        traces,
+        layout,
+        {responsive:true,displaylogo:false}
+    );
 }
 
-function updateSecondChartSettingVisibility(){
-    const isTwo = document.getElementById("displayMode").value === "two";
-    document.getElementById("secondChartTypeField").classList.toggle("hidden",!isTwo);
-    document.getElementById("secondChartCard").classList.toggle("hidden",!isTwo);
-}
+/* グラフ全体の更新 */
 
 function draw(){
     syncInputs();
     renderSortedData();
     updateStatistics();
     updateComparisonAnalysis();
-    updateSecondChartSettingVisibility();
 
     const valid = groups.filter(g=>g.values.length);
-    const firstChart = document.getElementById("chart");
-    const secondChart = document.getElementById("chart2");
+
+    const chart = document.getElementById("chart");
+    const chart2 = document.getElementById("chart2");
+
+    updateDisplayMode();
 
     if(!valid.length){
-        Plotly.purge(firstChart);
-        Plotly.purge(secondChart);
-        firstChart.textContent = "データを入力するか、コードで読み込んでください。";
-        secondChart.textContent = "データを入力するか、コードで読み込んでください。";
+        Plotly.purge(chart);
+        chart.textContent = "データを入力するか、コードで読み込んでください。";
+
+        Plotly.purge(chart2);
+        chart2.textContent = "データを入力するか、コードで読み込んでください。";
         return;
     }
 
-    const firstType = document.getElementById("chartType").value;
-    drawSingleChart(firstChart,firstType);
+    const title = document.getElementById("title").value;
+    const unit = document.getElementById("unit").value;
+    const type1 = document.getElementById("chartType").value;
 
-    if(document.getElementById("displayMode").value === "two"){
-        const secondType = document.getElementById("secondChartType").value;
-        drawSingleChart(secondChart,secondType);
+    drawSingleChart(
+        chart,
+        type1,
+        valid,
+        title,
+        unit
+    );
+
+    const mode = document.getElementById("displayMode").value;
+
+    if(mode==="two"){
+        const type2 = document.getElementById("secondChartType").value;
+
+        drawSingleChart(
+            chart2,
+            type2,
+            valid,
+            title,
+            unit
+        );
     }else{
-        Plotly.purge(secondChart);
-        secondChart.textContent = "";
+        if(chart2.data){
+            Plotly.purge(chart2);
+        }
+        chart2.innerHTML = "";
     }
 }
 
@@ -1668,37 +1888,47 @@ function draw(){
 async function savePNG(){
     if(!requireLogin()) return;
 
-    const isTwo = document.getElementById("displayMode").value === "two";
-    const chart1 = document.getElementById("chart");
-    const chart2 = document.getElementById("chart2");
+    const mode = document.getElementById("displayMode").value;
+    const chart = document.getElementById("chart");
 
-    if(!chart1.data||!chart1.data.length){
+    if(!chart.data || !chart.data.length){
         alert("先にグラフを作成してください。");
         return;
     }
 
-    const firstType = document.getElementById("chartType").value;
-    const firstLarge = firstType==="line" || firstType==="dot";
-    await Plotly.downloadImage(chart1,{
-        format:"png",
-        filename:isTwo?"数学統計グラフ①":"数学統計グラフ",
-        width:firstLarge?1800:1200,
-        height:firstLarge?1000:800
-    });
+    const type1 = document.getElementById("chartType").value;
+    const large1 = type1==="line" || type1==="dot";
 
-    if(isTwo){
-        if(!chart2.data||!chart2.data.length){
-            alert("2つ目のグラフがまだ作成されていません。");
-            return;
-        }
-        const secondType = document.getElementById("secondChartType").value;
-        const secondLarge = secondType==="line" || secondType==="dot";
-        await Plotly.downloadImage(chart2,{
+    try{
+        await Plotly.downloadImage(chart,{
             format:"png",
-            filename:"数学統計グラフ②",
-            width:secondLarge?1800:1200,
-            height:secondLarge?1000:800
+            filename:"数学統計グラフ_1つ目",
+            width:large1?1800:1200,
+            height:large1?1000:800
         });
+
+        if(mode==="two"){
+            const chart2 = document.getElementById("chart2");
+
+            if(!chart2.data || !chart2.data.length){
+                alert("2つ目のグラフが作成されていません。");
+                return;
+            }
+
+            const type2 = document.getElementById("secondChartType").value;
+            const large2 = type2==="line" || type2==="dot";
+
+            await Plotly.downloadImage(chart2,{
+                format:"png",
+                filename:"数学統計グラフ_2つ目",
+                width:large2?1800:1200,
+                height:large2?1000:800
+            });
+        }
+
+    }catch(error){
+        console.error(error);
+        alert("PNGの保存に失敗しました。");
     }
 }
 
@@ -1719,6 +1949,8 @@ document.getElementById("password").addEventListener("keydown",event=>{
 
 addGroup("グループA",[]);
 addGroup("グループB",[]);
+
+updateDisplayMode();
 draw();
 updateSaveSelection();
 initializeAuth();
