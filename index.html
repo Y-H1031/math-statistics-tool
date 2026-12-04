@@ -205,6 +205,7 @@ th{background:#eef2f7}
 <option value="hist">ヒストグラム</option>
 <option value="mean">平均値の棒グラフ</option>
 <option value="line">日ごとの折れ線グラフ</option>
+<option value="dot">ドットプロット</option>
 </select>
 </div>
 <div class="field">
@@ -246,6 +247,7 @@ th{background:#eef2f7}
 <th>第1四分位数</th>
 <th>中央値</th>
 <th>第3四分位数</th>
+<th>四分位範囲</th>
 <th>最大値</th>
 <th>平均値</th>
 </tr>
@@ -1067,6 +1069,7 @@ function getStats(values){
         q1:quantile(sorted,.25),
         median:quantile(sorted,.5),
         q3:quantile(sorted,.75),
+        iqr:quantile(sorted,.75)-quantile(sorted,.25),
         max:sorted[sorted.length-1],
         mean:sorted.reduce((a,b)=>a+b,0)/sorted.length
     };
@@ -1084,7 +1087,7 @@ function updateStatistics(){
 
         [
             g.name,s.n,s.min,s.q1.toFixed(2),s.median.toFixed(2),
-            s.q3.toFixed(2),s.max,s.mean.toFixed(2)
+            s.q3.toFixed(2),s.iqr.toFixed(2),s.max,s.mean.toFixed(2)
         ].forEach(v=>{
             const td = document.createElement("td");
             td.textContent = v;
@@ -1185,6 +1188,8 @@ function draw(){
 
     const all = valid.flatMap(g=>g.values);
     const traces = [];
+    let dotYMin = Infinity;
+    let dotYMax = -Infinity;
 
     if(type==="box"){
         valid.forEach((g,i)=>{
@@ -1195,7 +1200,6 @@ function draw(){
                 name:g.name,
                 boxpoints:"outliers",
                 marker:{color:colors[i%colors.length]},
-                // 箱の輪郭と中央値の線を濃い色・太めにして視認性を確保
                 line:{color:"#111827",width:3},
                 fillcolor:colors[i%colors.length],
                 opacity:.78
@@ -1203,7 +1207,6 @@ function draw(){
 
             const stats = getStats(g.values);
 
-            // 中央値を箱の上に独立した太い横線として重ねて、必ず見えるようにする
             traces.push({
                 x:[g.name],
                 y:[stats.median],
@@ -1286,6 +1289,51 @@ function draw(){
                 hovertemplate:g.name+"<br>%{x}日目: %{y} "+unit+"<extra></extra>"
             });
         });
+
+    }else if(type==="dot"){
+        // 同じ値のデータは縦方向に積み上げ、1つ1つのデータを点で表示
+        valid.forEach((g,i)=>{
+            const totals = new Map();
+
+            g.values.forEach(v=>{
+                const key = String(v);
+                totals.set(key,(totals.get(key)||0)+1);
+            });
+
+            const seen = new Map();
+            const x = [];
+            const y = [];
+
+            g.values.forEach(v=>{
+                const key = String(v);
+                const count = totals.get(key);
+                const index = seen.get(key)||0;
+                seen.set(key,index+1);
+
+                x.push(v);
+
+                const dotY = i+(index-(count-1)/2)*0.12;
+                y.push(dotY);
+
+                dotYMin = Math.min(dotYMin,dotY);
+                dotYMax = Math.max(dotYMax,dotY);
+            });
+
+            traces.push({
+                x,
+                y,
+                type:"scatter",
+                mode:"markers",
+                name:g.name,
+                marker:{
+                    color:colors[i%colors.length],
+                    size:10,
+                    opacity:0.85,
+                    line:{color:"#ffffff",width:1}
+                },
+                hovertemplate:g.name+"<br>値: %{x} "+unit+"<extra></extra>"
+            });
+        });
     }
 
     const layout = {
@@ -1354,6 +1402,22 @@ function draw(){
 
     if(type==="mean") layout.xaxis.title = "グループ";
 
+    if(type==="dot"){
+        const range = paddedRange(all);
+
+        layout.xaxis.title = unit;
+        layout.xaxis.range = range;
+
+        layout.yaxis.title = "グループ";
+        layout.yaxis.range = [dotYMin-0.25,dotYMax+0.25];
+        layout.yaxis.tickmode = "array";
+        layout.yaxis.tickvals = valid.map((g,i)=>i);
+        layout.yaxis.ticktext = valid.map(g=>g.name);
+        layout.yaxis.showgrid = false;
+        layout.yaxis.zeroline = false;
+        layout.yaxis.rangemode = "normal";
+    }
+
     Plotly.newPlot(chart,traces,layout,{responsive:true,displaylogo:false});
 }
 
@@ -1369,13 +1433,14 @@ function savePNG(){
         return;
     }
 
-    const isDailyLine = document.getElementById("chartType").value==="line";
+    const chartType = document.getElementById("chartType").value;
+    const isWideChart = chartType==="line" || chartType==="dot";
 
     Plotly.downloadImage(chart,{
         format:"png",
         filename:"数学統計グラフ",
-        width:isDailyLine?1800:1200,
-        height:isDailyLine?1000:800
+        width:isWideChart?1800:1200,
+        height:isWideChart?1000:800
     });
 }
 
